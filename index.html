@@ -647,7 +647,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+adminProfilesPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -887,7 +887,19 @@ const claude={
       var chips=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="chip" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
       return '<article class="card"><div class="top">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3></div></div>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+(chips?'<div class="chips">'+chips+'</div>':'')+'</article>'}).join("")+'</div>';
   }
-  function paintProfiles(){var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml()}
+  function adminProfilesHtml(){
+    var l=ui.profiles.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""))});
+    if(!l.length)return '<div class="empty">No profiles yet.</div>';
+    return '<div class="pend">'+l.map(function(x){
+      var links=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).filter(Boolean).join(" · ");
+      return '<div class="pitem"><div><b>'+esc(x.name||"Player")+'</b>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+(links?'<div class="meta">'+links+'</div>':'')+'<div class="meta">Account '+esc(String(x.id).slice(0,8))+'…</div></div><div class="acts"><button class="btn danger sm" data-act="profrm" data-id="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>';
+  }
+  function adminProfilesPanel(){return '<div class="panel"><h3>Profiles ('+ui.profiles.length+')</h3><div id="adminProf">'+adminProfilesHtml()+'</div></div>'}
+  function paintProfiles(){
+    var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml();
+    var a=document.getElementById("adminProf");if(a)a.innerHTML=adminProfilesHtml();
+    var h=document.querySelector("#adminProf")&&document.querySelector("#adminProf").parentNode.querySelector("h3");if(h)h.textContent="Profiles ("+ui.profiles.length+")";
+  }
   async function startProfiles(){
     if(profSub)return;profSub=true;
     try{var db=await dbp();profSub=db.collection("profiles").onSnapshot(function(snap){ui.profiles=readSnap(snap);paintProfiles();
@@ -895,7 +907,7 @@ const claude={
         if(fb&&me2&&!fb.contains(document.activeElement))fb.innerHTML=profileForm(ui.profiles.find(function(x){return x.id===me2})||{})}},function(){profSub=null})}catch(e){profSub=null}
   }
   function liveAfterRender(r){
-    if(r==="profiles")startProfiles();
+    if(r==="profiles"||(r==="admin"&&ui.unlocked))startProfiles();
     startLive();
     if(!ui.myId)return;
     if(r==="my-scrims"){markRead()}
@@ -1035,6 +1047,10 @@ const claude={
   async function upd(coll,id,data,fail){try{var db=await dbp();await db.collection(coll).doc(id).update(data);return true}catch(e){toast(fail||"Could not update",true);return false}}
   async function note(uidTo,text){try{var db=await dbp();await db.collection("notifs").add({toUid:uidTo,text:text,createdAt:Date.now(),read:false})}catch(e){}}
   var acts={
+    profrm:async function(id,b){
+      if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent="Delete"},4000);return}
+      try{var db=await dbp();await db.collection("profiles").doc(id).delete();toast("Profile deleted")}catch(e){toast("Could not delete the profile",true)}
+    },
     profdel:async function(){try{var db=await dbp();await db.collection("profiles").doc(ui.myId).delete();toast("Profile deleted");rerender()}catch(e){toast("Could not delete",true)}},
     signin:function(){claude.signIn().catch(function(){toast("Sign-in failed. Allow pop-ups and try again.",true)})},
     signout:function(){claude.signOut()},
