@@ -1,0 +1,92 @@
+{
+ "teams": [
+  {
+   "id": "t1",
+   "name": "Nova Esports",
+   "tag": "NVA",
+   "tier": "T2",
+   "region": "Turkey",
+   "wins": 0,
+   "losses": 0,
+   "example": true,
+   "verified": true,
+   "points": 0
+  },
+  {
+   "id": "t2",
+   "name": "Kuzey Kurtları",
+   "tag": "KZY",
+   "tier": "T2",
+   "region": "Turkey",
+   "wins": 0,
+   "losses": 0,
+   "example": true,
+   "verified": true,
+   "points": 0
+  },
+  {
+   "id": "t3",
+   "name": "Bosphorus Gaming",
+   "tag": "BSP",
+   "tier": "T2",
+   "region": "Turkey",
+   "wins": 0,
+   "losses": 0,
+   "example": true,
+   "verified": true,
+   "points": 0
+  },
+  {
+   "id": "t4",
+   "name": "Anadolu Pars",
+   "tag": "PRS",
+   "tier": "T3",
+   "region": "Turkey",
+   "wins": 0,
+   "losses": 0,
+   "example": true,
+   "verified": true,
+   "points": 0
+  },
+  {
+   "id": "t5",
+   "name": "Ege Fırtınası",
+   "tag": "EGE",
+   "tier": "T3",
+   "region": "Turkey",
+   "wins": 0,
+   "losses": 0,
+   "example": true,
+   "verified": true,
+   "points": 0
+  },
+  {
+   "id": "tcwz0ez",
+   "name": "SCRIM FINDER",
+   "tag": "SF",
+   "region": "Türkiye",
+   "tier": "T1",
+   "wins": 0,
+   "losses": 0,
+   "verified": true,
+   "ownerNick": "Toska",
+   "ownerId": "u_Gl4dQs0_JtCLEcJygI42Tg",
+   "logoId": "3706c5cf0a8cd1ecd13832d50ac4ab3d",
+   "points": 0
+  }
+ ],
+ "players": [
+  {
+   "id": "psnctmq",
+   "name": "Toska",
+   "role": "Awper",
+   "gameId": "600494",
+   "verified": true,
+   "team": "tcwz0ez",
+   "tier": "T1",
+   "kd": 10
+  }
+ ],
+ "scrims": [],
+ "blacklist": []
+}
