@@ -73,7 +73,7 @@ main{padding-block:26px 60px}
 .tier{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 8px;font-family:var(--font-d);font-style:italic;font-weight:900;font-size:14px;
   clip-path:polygon(15% 0,100% 0,85% 100%,0 100%);color:#061224}
 .tier.t1,.row.t1>.lab{background:var(--gold)} .tier.t2,.row.t2>.lab{background:var(--accent2)} .tier.t2-high,.row.t2-high>.lab{background:var(--accent2)}
-.tier.t2-mid,.row.t2-mid>.lab{background:var(--silver)} .tier.t2-low,.row.t2-low>.lab{background:var(--muted)} .tier.t3,.row.t3>.lab{background:var(--bronze)}
+.tier.t2-mid,.row.t2-mid>.lab{background:var(--silver)} .tier.t2-low,.row.t2-low>.lab{background:var(--muted)} .tier.t3,.row.t3>.lab{background:var(--bronze)} .tier.tierless,.row.tierless>.lab{background:var(--line);color:var(--fg)}
 .empty{border:1px dashed var(--line);border-radius:8px;padding:28px;text-align:center;color:var(--muted)}
 .ex{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;width:max-content}
 
@@ -185,6 +185,8 @@ fieldset.times{border:1px solid var(--line);border-radius:8px;margin:12px 0;padd
 .bar-note{padding:10px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .bar-note.done{border-color:var(--good);color:var(--good)}.bar-note.closed{border-color:var(--bad)}
 .chatform{display:flex;gap:8px;margin-top:10px}.chatform input{flex:1}
+.rrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:8px}
+.rrow label{margin:0}.rhead{font-family:var(--font-d);font-style:italic;font-weight:800;text-transform:uppercase;margin:14px 0 6px;color:var(--accent2)}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tab{background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 18px;font-family:var(--font-d);font-style:italic;font-weight:800;text-transform:uppercase;cursor:pointer}
 .tab.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -266,10 +268,10 @@ const claude={
 };
 
 (function(){
-  var PLAYER_TIERS=["T1","T2","T2-High","T2-Mid","T2-Low","T3"];
-  var TEAM_TIERS=["T1","T2","T3"];
+  var PLAYER_TIERS=["T1","T2","T2-High","T2-Mid","T2-Low","T3","Tierless"];
+  var TEAM_TIERS=["T1","T2","T3","Tierless"];
   var WIN_POINTS=25,LOSS_POINTS=10; // winner gains WIN_POINTS, loser loses up to LOSS_POINTS (never below 0)
-  var ROUTES=[["home","Home"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
+  var ROUTES=[["home","Home"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
   // Social links: fill in "url" later (https only). Empty url shows "Coming soon".
   var SOCIALS=[
     {name:"Discord",url:"https://discord.gg/C5hs5rzxHP"},
@@ -379,7 +381,7 @@ const claude={
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Played <b>'+((+t.wins||0)+(+t.losses||0))+'</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+(t.ownerNick?'<div class="meta">Owner: '+esc(t.ownerNick)+'</div>':'')+vTag(t)+exTag(t)+'</article>';
   }
   function playerCard(p){
-    return '<article class="card"><div class="top"><div class="tagbox">'+esc((p.name||"?").slice(0,2).toUpperCase())+'</div><div><h3>'+esc(p.name)+'</h3><div class="meta">'+(p.role?esc(p.role)+' · ':'')+esc(teamName(p.team))+'</div>'+(p.gameId?'<div class="pid">ID: '+esc(p.gameId)+'</div>':'')+'</div><div style="margin-left:auto">'+tierBadge(p.tier)+'</div></div>'+
+    return '<article class="card"><div class="top"><div class="tagbox">'+esc((p.name||"?").slice(0,2).toUpperCase())+'</div><div><h3>'+esc(p.name)+'</h3><div class="meta">'+(p.role?esc(p.role)+' · ':'')+esc(teamName(p.team))+(p.sub?' · Substitute':'')+'</div>'+(p.gameId?'<div class="pid">ID: '+esc(p.gameId)+'</div>':'')+'</div><div style="margin-left:auto">'+tierBadge(p.tier)+'</div></div>'+
       '<div class="rec">'+(p.kd?'<span>K/D <b>'+(+p.kd).toFixed(2)+'</b></span>':'')+'</div>'+vTag(p)+exTag(p)+'</article>';
   }
   function filt(list,fields){
@@ -441,6 +443,17 @@ const claude={
         '<p class="note">An admin will review the player and decide the tier.</p>'+
         '<p class="err" id="apErr" role="alert"></p>'+(ui.sentP?'<p class="ok" role="status">Player sent. An admin will review it soon.</p>':'')+
         '<button class="btn" type="submit" id="apBtn">Submit player</button></form>';
+    },
+    "roster":function(){
+      if(!ui.myId)return head("Team Roster")+'<div class="empty">Sign in with Google to send your roster.</div>';
+      var mine=state.teams.filter(function(t){return t.verified&&t.ownerId===ui.myId});
+      if(!mine.length)return head("Team Roster")+'<div class="empty">You do not own a verified team yet. <a href="#register">Register a team</a> and wait for an admin to verify it.</div>';
+      function row(i,label,req){return '<div class="rhead">'+label+'</div><div class="rrow"><label>Name<input name="n'+i+'" maxlength="30"'+(req?' required':'')+' autocomplete="off"></label><label>ID<input name="i'+i+'" maxlength="30"'+(req?' required':'')+' autocomplete="off"></label><label>Role<input name="r'+i+'" maxlength="20"'+(req?' required':'')+' autocomplete="off"></label></div>'}
+      var rows="";for(var i=0;i<5;i++)rows+=row(i,"Player "+(i+1),true);for(var j=5;j<7;j++)rows+=row(j,"Substitute "+(j-4),false);
+      return head("Team Roster")+'<form class="panel reg" id="rosterForm"><div class="f one"><label>Team<select name="teamId">'+mine.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ['+esc(t.tag)+']</option>'}).join("")+'</select></label></div>'+rows+
+        '<p class="note">5 players are required. The 2 substitutes are optional. An admin will review each player and pick the tier.</p>'+
+        '<p class="err" id="rosterErr" role="alert"></p>'+(ui.sentR?'<p class="ok" role="status">Roster sent. An admin will review it soon.</p>':'')+
+        '<button class="btn" type="submit" id="rosterBtn">Send roster</button></form>';
     },
     "scrim":function(){
       var tags=state.teams.map(function(t){return '<option value="'+esc(t.tag)+'">'+esc(t.name)+'</option>'}).join("");
@@ -523,7 +536,7 @@ const claude={
     if(!ui.pending.length)return '<div class="empty">No pending registrations.</div>';
     return '<div class="pend">'+ui.pending.map(function(r){
       return '<div class="pitem">'+(validPng(r.logo)?'<img class="logo-img" src="'+r.logo+'" alt="Logo">':'')+'<div><b>'+esc(r.name)+'</b> <span class="meta">['+esc(r.tag)+'] · '+esc(r.country)+'</span><div class="meta">Registered by '+esc(r.ownerNick||"unknown")+'</div></div>'+
-        '<div class="acts"><select data-ptierpick="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("T3",TEAM_TIERS)+'</select>'+
+        '<div class="acts"><select data-ptierpick="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("Tierless",TEAM_TIERS)+'</select>'+
         '<button class="btn sm" data-verify="'+esc(r.id)+'" type="button">Verify</button>'+
         '<button class="btn danger sm" data-reject="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
   }
@@ -539,10 +552,10 @@ const claude={
     return '<div class="pend">'+ui.pendingP.map(function(r){
       var t=state.teams.find(function(x){return x.id===r.teamId});
       var bad=!t||t.ownerId!==r.ownerId;
-      return '<div class="pitem"><div><b>'+esc(r.name)+'</b> <span class="meta">ID '+esc(r.gameId)+' · '+esc(r.role||"no role")+'</span>'+
+      return '<div class="pitem"><div><b>'+esc(r.name)+'</b> <span class="meta">ID '+esc(r.gameId)+' · '+esc(r.role||"no role")+(r.sub?' · SUB':(r.slot?' · STARTER':''))+'</span>'+
         '<div class="meta">'+esc(r.teamName)+' ['+esc(r.tag)+'] · owner '+esc(t&&t.ownerNick?t.ownerNick:"unknown")+'</div>'+
         (bad?'<div class="err">Sender does not own this team</div>':'')+'</div>'+
-        '<div class="acts"><select data-pptier="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("T3",PLAYER_TIERS)+'</select>'+
+        '<div class="acts"><select data-pptier="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("Tierless",PLAYER_TIERS)+'</select>'+
         '<button class="btn sm" data-vplayer="'+esc(r.id)+'" type="button">Verify Player</button>'+
         '<button class="btn danger sm" data-rplayer="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
   }
@@ -685,7 +698,7 @@ const claude={
       var pick=box.querySelector('[data-pptier="'+id+'"]');
       var tier=pick?pick.value:"T3";
       var t=state.teams.find(function(x){return x.id===r.teamId});
-      state.players.push({id:uid("p"),name:String(r.name||"").slice(0,30),gameId:String(r.gameId||"").slice(0,30),role:String(r.role||"").slice(0,20),team:t?t.id:"",tier:tier,kd:0,verified:true});
+      state.players.push({id:uid("p"),name:String(r.name||"").slice(0,30),gameId:String(r.gameId||"").slice(0,30),role:String(r.role||"").slice(0,20),team:t?t.id:"",tier:tier,kd:0,verified:true,sub:!!r.sub});
       ui.pendingP=ui.pendingP.filter(function(x){return x.id!==id});
       rerender();
       await save("Player verified");
@@ -1066,6 +1079,30 @@ const claude={
       });
     }
 
+    var rf2=document.getElementById("rosterForm");
+    if(rf2)rf2.addEventListener("submit",async function(e){e.preventDefault();
+      var f=new FormData(rf2),err=document.getElementById("rosterErr"),btn=document.getElementById("rosterBtn");
+      var t=state.teams.find(function(x){return x.id===f.get("teamId")});
+      if(!t||!t.verified||t.ownerId!==ui.myId){err.textContent="Only the team owner can send the roster.";return}
+      var recs=[];
+      for(var i=0;i<7;i++){
+        var n=String(f.get("n"+i)||"").trim(),d=String(f.get("i"+i)||"").trim(),ro=String(f.get("r"+i)||"").trim();
+        if(!n&&!d&&!ro){if(i<5){err.textContent="Fill in all 5 players.";return}continue}
+        if(!n||!d||!ro){err.textContent=(i<5?"Player "+(i+1):"Substitute "+(i-4))+": fill in name, ID and role.";return}
+        recs.push({teamId:t.id,teamName:t.name,tag:t.tag,name:n.slice(0,30),gameId:d.slice(0,30),role:ro.slice(0,20),slot:i<5?"Starter":"Sub",sub:i>=5,ownerId:ui.myId,status:"pending",createdAt:Date.now()});
+      }
+      var have=state.players.filter(function(p){return p.team===t.id}).length;
+      if(have+recs.length>7){err.textContent="This team already has "+have+" players. A roster is 5 players + 2 substitutes at most.";return}
+      btn.disabled=true;err.textContent="";
+      try{
+        var db=await claude.use("db");
+        for(var k=0;k<recs.length;k++)await db.collection("playerSubmissions").add(recs[k]);
+        ui.sentR=true;rerender();
+      }catch(x){
+        err.textContent=(x&&x.code==="permission-denied")?"Only the owner of this team can send the roster.":"Could not send the roster. Try again in a moment.";
+        btn.disabled=false;
+      }
+    });
     var af=document.getElementById("apForm");
     if(af){
       var sel=document.getElementById("apTeam");
