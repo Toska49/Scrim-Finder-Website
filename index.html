@@ -185,8 +185,9 @@ fieldset.times{border:1px solid var(--line);border-radius:8px;margin:12px 0;padd
 .bar-note{padding:10px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .bar-note.done{border-color:var(--good);color:var(--good)}.bar-note.closed{border-color:var(--bad)}
 .chatform{display:flex;gap:8px;margin-top:10px}.chatform input{flex:1}
-.rrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:8px}
-.rrow label{margin:0}.rhead{font-family:var(--font-d);font-style:italic;font-weight:800;text-transform:uppercase;margin:14px 0 6px;color:var(--accent2)}
+.rrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.rrow label{margin:0;min-width:0}.rrow input{width:100%;min-width:0}
+@media(max-width:560px){.rrow{grid-template-columns:repeat(2,minmax(0,1fr))}.rrow label:first-child{grid-column:1/-1}}.rhead{font-family:var(--font-d);font-style:italic;font-weight:800;text-transform:uppercase;margin:14px 0 6px;color:var(--accent2)}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tab{background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 18px;font-family:var(--font-d);font-style:italic;font-weight:800;text-transform:uppercase;cursor:pointer}
 .tab.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
