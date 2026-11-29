@@ -41,10 +41,7 @@ select.theme{background:var(--surface);color:var(--fg);padding:5px 8px}
 select.theme option{background:var(--surface);color:var(--fg)}
 /* flag backdrop */
 @font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
-.flagbg{position:fixed;inset:-6% -2%;z-index:-1;pointer-events:none;overflow:hidden;user-select:none;text-align:center;
-  font-family:"Twemoji Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:40px;line-height:1.75;word-spacing:16px;opacity:.1;animation:flagdrift 120s linear infinite alternate}
-@keyframes flagdrift{from{transform:translateY(0)}to{transform:translateY(-5%)}}
-@media (prefers-reduced-motion:reduce){.flagbg{animation:none}}
+.flag{font-family:"Twemoji Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .f textarea{width:100%;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;resize:vertical;min-width:0}
 .avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
 .bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
@@ -390,10 +387,10 @@ const claude={
   function teamName(id){var t=state.teams.find(function(x){return x.id===id});return t?t.name:"No team"}
   function tierBadge(t){return '<span class="tier '+tc(t)+'">'+esc(t)+'</span>'}
   function toast(msg,bad){var b=document.getElementById("toastBox");var d=document.createElement("div");d.className="toast"+(bad?" bad":"");d.setAttribute("role","status");d.textContent=msg;b.appendChild(d);setTimeout(function(){d.remove()},3600)}
-  function route(){var h=(location.hash||"").slice(1);return ROUTES.some(function(r){return r[0]===h})?h:"home"}
+  function route(){var h=(location.hash||"").slice(1);if(h.split("/")[0]==="profile")return "profile";return ROUTES.some(function(r){return r[0]===h})?h:"home"}
 
   function renderNav(){
-    var cur=route();
+    var cur=route();if(cur==="profile")cur="profiles";
     document.getElementById("nav").innerHTML=ROUTES.map(function(r){return '<a href="#'+r[0]+'"'+(r[0]===cur?' aria-current="page"':'')+(r[0]==="register"?' class="cta-nav"':'')+'>'+r[1]+(r[0]==="my-scrims"&&unreadN()?' <span class="badge">'+unreadN()+'</span>':'')+'</a>'}).join("");
     var mb=document.getElementById("menuBtn");if(mb)mb.classList.toggle("hasnew",unreadN()>0);
     document.getElementById("stats").innerHTML=
@@ -420,13 +417,9 @@ const claude={
   [["turkey","TR"],["türkiye","TR"],["turkiye","TR"],["uk","GB"],["england","GB"],["scotland","GB"],["wales","GB"],["usa","US"],["uae","AE"],["korea","KR"],["russia","RU"],["czechia","CZ"],["north macedonia","MK"]].forEach(function(a){flagMap[a[0]]=a[1]});
   countryNames.sort();
   function flagOf(name){var c=flagMap[String(name||"").trim().toLowerCase()];return c?flagEmoji(c):""}
-  (function(){
-    var d=document.createElement("div");d.className="flagbg";d.setAttribute("aria-hidden","true");
-    d.textContent=COUNTRY_CODES.map(flagEmoji).join(" ");document.body.insertBefore(d,document.body.firstChild);
-  })();
   function teamCard(t){
-    return '<article class="card"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?flagOf(t.region)+' ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
-      '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Played <b>'+((+t.wins||0)+(+t.losses||0))+'</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+(t.ownerNick?'<div class="meta">Owner: '+esc(t.ownerNick)+'</div>':'')+vTag(t)+exTag(t)+'</article>';
+    return '<article class="card"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?'<span class="flag">'+flagOf(t.region)+'</span> ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
+      '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Played <b>'+((+t.wins||0)+(+t.losses||0))+'</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+(t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+vTag(t)+exTag(t)+'</article>';
   }
   function playerCard(p){
     return '<article class="card"><div class="top"><div class="tagbox">'+esc((p.name||"?").slice(0,2).toUpperCase())+'</div><div><h3>'+esc(p.name)+'</h3><div class="meta">'+(p.role?esc(p.role)+' · ':'')+esc(teamName(p.team))+(p.sub?' · Substitute':'')+'</div>'+(p.gameId?'<div class="pid">ID: '+esc(p.gameId)+'</div>':'')+'</div><div style="margin-left:auto">'+tierBadge(p.tier)+'</div></div>'+
@@ -563,6 +556,7 @@ const claude={
         pl.map(function(p,i){return '<tr><td>'+rk(i)+'</td><td>'+esc(p.name)+(p.role?' <span class="meta">'+esc(p.role)+'</span>':'')+'</td><td>'+esc(p.gameId||"—")+'</td><td>'+esc(teamName(p.team))+'</td><td>'+tierBadge(p.tier)+'</td><td>'+(p.kd?(+p.kd).toFixed(2):"—")+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No players yet.</div>')+
         '<p class="note">Players are ranked by tier, then K/D.</p>';
     },
+    "profile":function(){return head("Profile",'<a class="btn ghost sm" href="#profiles">&larr; All profiles</a>')+'<div id="profDetail">'+profileDetailHtml()+'</div>'},
     "profiles":function(){
       var me=ui.myId,mine=(me&&ui.profiles.find(function(x){return x.id===me}))||{};
       return head("Profiles")+'<div id="profFormBox">'+(me?profileForm(mine):'<div class="empty">Sign in with Google to create your profile.</div>')+'</div>'+
@@ -885,7 +879,7 @@ const claude={
     return '<div class="grid">'+l.map(function(x){
       var photo=/^https:\/\//.test(x.photo||"")?'<img class="avatar" src="'+esc(x.photo)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'<div class="tagbox">'+esc((x.name||"?").slice(0,2).toUpperCase())+'</div>';
       var chips=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="chip" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
-      return '<article class="card"><div class="top">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3></div></div>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+(chips?'<div class="chips">'+chips+'</div>':'')+'</article>'}).join("")+'</div>';
+      return '<article class="card"><a class="top" href="#profile/'+encodeURIComponent(x.id)+'" style="text-decoration:none;color:inherit">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3><div class="meta">View profile &rarr;</div></div></a>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+(chips?'<div class="chips">'+chips+'</div>':'')+'</article>'}).join("")+'</div>';
   }
   function adminProfilesHtml(){
     var l=ui.profiles.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""))});
@@ -895,7 +889,19 @@ const claude={
       return '<div class="pitem"><div><b>'+esc(x.name||"Player")+'</b>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+(links?'<div class="meta">'+links+'</div>':'')+'<div class="meta">Account '+esc(String(x.id).slice(0,8))+'…</div></div><div class="acts"><button class="btn danger sm" data-act="profrm" data-id="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>';
   }
   function adminProfilesPanel(){return '<div class="panel"><h3>Profiles ('+ui.profiles.length+')</h3><div id="adminProf">'+adminProfilesHtml()+'</div></div>'}
+  function profileId(){return decodeURIComponent((location.hash||"").slice(1).split("/")[1]||"")}
+  function profileDetailHtml(){
+    var id=profileId(),x=ui.profiles.find(function(p){return p.id===id});
+    if(!x)return ui.profLoaded?'<div class="empty">This user has no profile yet.</div>':'<div class="empty">Loading…</div>';
+    var photo=/^https:\/\//.test(x.photo||"")?'<img class="avatar" style="width:84px;height:84px" src="'+esc(x.photo)+'" alt="" referrerpolicy="no-referrer">':'<div class="tagbox">'+esc((x.name||"?").slice(0,2).toUpperCase())+'</div>';
+    var links=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="btn ghost" style="margin:0" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
+    var teams=state.teams.filter(function(t){return t.ownerId===id});
+    return '<article class="panel"><div class="top">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3></div></div>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+
+      (links?'<div class="acts" style="flex-wrap:wrap;gap:8px">'+links+'</div>':'<p class="note">No links added.</p>')+
+      (teams.length?'<h3 style="margin:18px 0 8px">Teams</h3><div class="pend">'+teams.map(function(t){return '<div class="pitem"><div><b>'+esc(t.name)+'</b> <span class="meta">['+esc(t.tag)+']</span></div>'+tierBadge(t.tier)+'</div>'}).join("")+'</div>':'')+'</article>';
+  }
   function paintProfiles(){
+    var pd=document.getElementById("profDetail");if(pd)pd.innerHTML=profileDetailHtml();
     var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml();
     var a=document.getElementById("adminProf");if(a)a.innerHTML=adminProfilesHtml();
     var h=document.querySelector("#adminProf")&&document.querySelector("#adminProf").parentNode.querySelector("h3");if(h)h.textContent="Profiles ("+ui.profiles.length+")";
@@ -907,7 +913,7 @@ const claude={
         if(fb&&me2&&!fb.contains(document.activeElement))fb.innerHTML=profileForm(ui.profiles.find(function(x){return x.id===me2})||{})}},function(){profSub=null})}catch(e){profSub=null}
   }
   function liveAfterRender(r){
-    if(r==="profiles"||(r==="admin"&&ui.unlocked))startProfiles();
+    if(r==="profiles"||r==="profile"||(r==="admin"&&ui.unlocked))startProfiles();
     startLive();
     if(!ui.myId)return;
     if(r==="my-scrims"){markRead()}
