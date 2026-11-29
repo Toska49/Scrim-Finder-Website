@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ScrimFinder</title>
+<script>try{var v=localStorage.getItem("sf-skin"),d=document.documentElement;if(v==="light"){d.setAttribute("data-theme","light")}else if(v&&v!=="blue"&&/^(standoff2|cs2|gta6)$/.test(v)){d.setAttribute("data-theme","dark");d.setAttribute("data-skin",v)}else if(v==="blue"){d.setAttribute("data-theme","dark")}}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,700;1,800;1,900&family=Inter:wght@400;500;600&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0}
@@ -20,6 +21,34 @@
   --bg:#eef4ff; --surface:#ffffff; --surface2:#e3edff; --line:#c5d8f5;
   --fg:#0a1d3d; --muted:#4d6690; --accent:#1769e0; --accent2:#0b4fb3; --on-accent:#ffffff;
   --gold:#b98200; --silver:#5f6f88; --bronze:#a85a22; --good:#12915b; --bad:#d2374a; color-scheme:light}
+/* Themes (set on <html data-skin>) */
+:root[data-skin="standoff2"]{
+  --bg:#0e0f12; --surface:#181a20; --surface2:#22252d; --line:#3a3d47;
+  --fg:#f3f1ea; --muted:#a6a59c; --accent:#ff9a1f; --accent2:#ffbf4d; --on-accent:#1a1100;
+  --gold:#ffc83d; --silver:#c9c9c9; --bronze:#e0905a; --good:#5be08b; --bad:#ff5a4d; color-scheme:dark}
+:root[data-skin="cs2"]{
+  --bg:#11151a; --surface:#1a2028; --surface2:#232b35; --line:#38434f;
+  --fg:#e8edf3; --muted:#8f9eb0; --accent:#de9b35; --accent2:#f2bd68; --on-accent:#151008;
+  --gold:#f2bd68; --silver:#b4c0cf; --bronze:#d98a4a; --good:#6fd49a; --bad:#ef6a6a; color-scheme:dark}
+:root[data-skin="gta6"]{
+  --bg:#14061f; --surface:#230b34; --surface2:#321048; --line:#5b2a7a;
+  --fg:#fff1f7; --muted:#d7a9c9; --accent:#ff4f9a; --accent2:#ff9d57; --on-accent:#1d0212;
+  --gold:#ffd166; --silver:#e6c6ff; --bronze:#ff8a5b; --good:#4ff0c0; --bad:#ff5470; color-scheme:dark}
+:root[data-skin="gta6"] header.bar{border-image:linear-gradient(90deg,#ff4f9a,#ff9d57,#7b3cff) 1}
+:root[data-skin="gta6"] .btn:not(.ghost):not(.danger){background:linear-gradient(90deg,var(--accent),var(--accent2))}
+:root[data-skin="standoff2"] header.bar,:root[data-skin="cs2"] header.bar{border-bottom-color:var(--accent)}
+select.theme{background:var(--surface);color:var(--fg);padding:5px 8px}
+select.theme option{background:var(--surface);color:var(--fg)}
+/* flag backdrop */
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
+.flagbg{position:fixed;inset:-6% -2%;z-index:-1;pointer-events:none;overflow:hidden;user-select:none;text-align:center;
+  font-family:"Twemoji Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:40px;line-height:1.75;word-spacing:16px;opacity:.1;animation:flagdrift 120s linear infinite alternate}
+@keyframes flagdrift{from{transform:translateY(0)}to{transform:translateY(-5%)}}
+@media (prefers-reduced-motion:reduce){.flagbg{animation:none}}
+.f textarea{width:100%;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;resize:vertical;min-width:0}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
+.bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.tier.disband,.row.disband>.lab{background:var(--bad);color:#fff}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
@@ -202,7 +231,7 @@ nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
   <a class="logo" href="#home"><img class="logoimg" src="logo.jpg" alt="SF"><b>ScrimFinder</b></a>
   <div class="hdr-right">
     <button class="theme" id="authBtn" type="button">Sign in</button>
-    <button class="theme" id="themeBtn" type="button" aria-label="Switch theme">Theme</button>
+    <select class="theme" id="skinSel" aria-label="Theme"><option value="blue">Blue</option><option value="light">Light</option><option value="standoff2">Standoff 2</option><option value="cs2">CS 2</option><option value="gta6">GTA 6</option></select>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
   </div>
 </div></header>
@@ -271,9 +300,9 @@ const claude={
 
 (function(){
   var PLAYER_TIERS=["T1","T2","T2-High","T2-Mid","T2-Low","T3","Tierless"];
-  var TEAM_TIERS=["T1","T2","T3","Tierless"];
+  var TEAM_TIERS=["T1","T2","T3","Tierless","Disband"];
   var WIN_POINTS=25,LOSS_POINTS=10; // winner gains WIN_POINTS, loser loses up to LOSS_POINTS (never below 0)
-  var ROUTES=[["home","Home"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
+  var ROUTES=[["home","Home"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["profiles","Profiles"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
   // Social links: fill in "url" later (https only). Empty url shows "Coming soon".
   var SOCIALS=[
     {name:"Discord",url:"https://discord.gg/C5hs5rzxHP"},
@@ -378,8 +407,25 @@ const claude={
   function exTag(x){return x.example?'<span class="ex">example data</span>':''}
   function vTag(x){return x.verified?'<span class="verified">&#10003; Verified</span>':''}
 
+  var COUNTRY_CODES="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+  function flagEmoji(c){return String.fromCodePoint(127397+c.charCodeAt(0),127397+c.charCodeAt(1))}
+  var countryNames=[],flagMap={};
+  try{
+    var dnE=new Intl.DisplayNames(["en"],{type:"region"}),dnT=new Intl.DisplayNames(["tr"],{type:"region"});
+    COUNTRY_CODES.forEach(function(c){
+      var e=dnE.of(c),t=dnT.of(c);countryNames.push(e);
+      [e,t].forEach(function(n){if(n)flagMap[n.toLowerCase()]=c});
+    });
+  }catch(e){}
+  [["turkey","TR"],["türkiye","TR"],["turkiye","TR"],["uk","GB"],["england","GB"],["scotland","GB"],["wales","GB"],["usa","US"],["uae","AE"],["korea","KR"],["russia","RU"],["czechia","CZ"],["north macedonia","MK"]].forEach(function(a){flagMap[a[0]]=a[1]});
+  countryNames.sort();
+  function flagOf(name){var c=flagMap[String(name||"").trim().toLowerCase()];return c?flagEmoji(c):""}
+  (function(){
+    var d=document.createElement("div");d.className="flagbg";d.setAttribute("aria-hidden","true");
+    d.textContent=COUNTRY_CODES.map(flagEmoji).join(" ");document.body.insertBefore(d,document.body.firstChild);
+  })();
   function teamCard(t){
-    return '<article class="card"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
+    return '<article class="card"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?flagOf(t.region)+' ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Played <b>'+((+t.wins||0)+(+t.losses||0))+'</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+(t.ownerNick?'<div class="meta">Owner: '+esc(t.ownerNick)+'</div>':'')+vTag(t)+exTag(t)+'</article>';
   }
   function playerCard(p){
@@ -424,7 +470,7 @@ const claude={
         '<label>Your nick<input name="ownerNick" required maxlength="30" placeholder="Your in-game nick" autocomplete="off"></label>'+
         '<label>Team tag<input name="tag" required maxlength="5" placeholder="e.g. NVA" autocomplete="off"></label>'+
         '<label>Team name<input name="name" required maxlength="40" placeholder="e.g. Nova Esports" autocomplete="off"></label>'+
-        '<label>Country<input name="country" required maxlength="40" placeholder="e.g. Turkey" autocomplete="country-name"></label>'+
+        '<label>Country<input name="country" required maxlength="40" placeholder="e.g. Turkey" autocomplete="country-name" list="countryList"></label><datalist id="countryList">'+countryNames.map(function(n){return '<option value="'+esc(n)+'">'}).join("")+'</datalist>'+
         '<label>Team logo (PNG, optional)<input type="file" name="logoFile" id="logoFile" accept="image/png"></label><img id="logoPrev" class="logo-img" alt="Logo preview" hidden></div>'+
         '<p class="note">An admin will review your team, verify it and assign its tier. You will be the team owner and the only person who can add players to it.</p>'+
         '<p class="err" id="regErr" role="alert"></p>'+(ui.sent?'<p class="ok" role="status">Registration sent. An admin will review it soon.</p>':'')+
@@ -507,15 +553,20 @@ const claude={
       var tabs='<div class="tabs" role="tablist"><button type="button" class="tab'+(tab==="teams"?' on':'')+'" data-rtab="teams">Teams</button><button type="button" class="tab'+(tab==="players"?' on':'')+'" data-rtab="players">Players</button></div>';
       function rk(i){return '<span class="rk'+(i<3?' r'+(i+1):'')+'">#'+(i+1)+'</span>'}
       if(tab==="teams"){
-        var l=state.teams.slice().sort(function(a,b){return (+b.points||0)-(+a.points||0)||(+b.wins||0)-(+a.wins||0)||String(a.name).localeCompare(String(b.name))});
+        var l=state.teams.filter(function(t){return t.tier!=="Disband"}).sort(function(a,b){return (+b.points||0)-(+a.points||0)||(+b.wins||0)-(+a.wins||0)||String(a.name).localeCompare(String(b.name))});
         return head("Rankings")+tabs+(l.length?'<div class="panel tablewrap"><table class="rtable"><thead><tr><th>Rank</th><th>Team</th><th>Points</th><th>Wins</th><th>Losses</th><th>Played</th><th>Tier</th></tr></thead><tbody>'+
           l.map(function(t,i){return '<tr><td>'+rk(i)+'</td><td>'+(t.logoId?'<img src="'+esc(logoUrl(t.logoId))+'" alt="">':'')+esc(t.name)+' <span class="meta">['+esc(t.tag)+']</span></td><td><b>'+(+t.points||0)+'</b></td><td>'+(+t.wins||0)+'</td><td>'+(+t.losses||0)+'</td><td>'+((+t.wins||0)+(+t.losses||0))+'</td><td>'+tierBadge(t.tier)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No teams yet.</div>')+
-          '<p class="note">Teams are ranked by points, then wins. Approved scrims give the winner +'+WIN_POINTS+' and take up to '+LOSS_POINTS+' from the loser.</p>';
+          '<p class="note">Teams are ranked by points, then wins. Disbanded teams are not ranked. Approved scrims give the winner +'+WIN_POINTS+' and take up to '+LOSS_POINTS+' from the loser.</p>';
       }
       var pl=state.players.slice().sort(function(a,b){return PLAYER_TIERS.indexOf(a.tier)-PLAYER_TIERS.indexOf(b.tier)||(+b.kd||0)-(+a.kd||0)||String(a.name).localeCompare(String(b.name))});
       return head("Rankings")+tabs+(pl.length?'<div class="panel tablewrap"><table class="rtable"><thead><tr><th>Rank</th><th>Player</th><th>ID</th><th>Team</th><th>Tier</th><th>K/D</th></tr></thead><tbody>'+
         pl.map(function(p,i){return '<tr><td>'+rk(i)+'</td><td>'+esc(p.name)+(p.role?' <span class="meta">'+esc(p.role)+'</span>':'')+'</td><td>'+esc(p.gameId||"—")+'</td><td>'+esc(teamName(p.team))+'</td><td>'+tierBadge(p.tier)+'</td><td>'+(p.kd?(+p.kd).toFixed(2):"—")+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No players yet.</div>')+
         '<p class="note">Players are ranked by tier, then K/D.</p>';
+    },
+    "profiles":function(){
+      var me=ui.myId,mine=(me&&ui.profiles.find(function(x){return x.id===me}))||{};
+      return head("Profiles")+'<div id="profFormBox">'+(me?profileForm(mine):'<div class="empty">Sign in with Google to create your profile.</div>')+'</div>'+
+        '<h3 style="margin:22px 0 10px">Community</h3><div id="profBox">'+profilesHtml()+'</div>';
     },
     "bio":function(){
       return head("Bio")+'<div class="panel bio"><h3>SF Network · ScrimFinder</h3>'+
@@ -809,7 +860,42 @@ const claude={
       },noop));
     }catch(e){liveStarted=false}
   }
+  // ===== profiles
+  var LINKS=[["discord","Discord",["discord.gg","discord.com"]],["tiktok","TikTok",["tiktok.com"]],["youtube","YouTube",["youtube.com","youtu.be"]],["instagram","Instagram",["instagram.com"]],["x","X / Twitter",["x.com","twitter.com"]],["twitch","Twitch",["twitch.tv"]]];
+  ui.profiles=[];ui.photo="";var profSub=null;
+  function cleanLink(hosts,v){
+    v=String(v||"").trim();if(!v)return "";
+    if(!/^https?:\/\//i.test(v))v="https://"+v;
+    try{var u=new URL(v),h=u.hostname.replace(/^www\./,"").toLowerCase();
+      if(!hosts.some(function(x){return h===x||h.endsWith("."+x)}))return null;
+      u.protocol="https:";return u.href.slice(0,200)}catch(e){return null}
+  }
+  function profileForm(m){
+    var l=m.links||{};
+    return '<form class="panel reg" id="profileForm"><h3>My profile</h3><div class="f one">'+
+      '<label>Display name<input name="name" required maxlength="30" value="'+esc(m.name||"")+'" autocomplete="nickname"></label>'+
+      '<label>Bio<textarea name="bio" maxlength="300" rows="3" placeholder="Tell people about you or your team">'+esc(m.bio||"")+'</textarea></label>'+
+      LINKS.map(function(k){return '<label>'+k[1]+' link<input name="l_'+k[0]+'" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://" value="'+esc(l[k[0]]||"")+'"></label>'}).join("")+
+      '</div><p class="note">Only links to the matching site are accepted.</p><p class="err" id="profErr" role="alert"></p>'+
+      '<div class="acts"><button class="btn" type="submit">Save profile</button>'+(m.id?'<button class="btn danger" data-act="profdel" type="button">Delete my profile</button>':'')+'</div></form>';
+  }
+  function profilesHtml(){
+    var l=ui.profiles.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""))});
+    if(!l.length)return '<div class="empty">No profiles yet.</div>';
+    return '<div class="grid">'+l.map(function(x){
+      var photo=/^https:\/\//.test(x.photo||"")?'<img class="avatar" src="'+esc(x.photo)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'<div class="tagbox">'+esc((x.name||"?").slice(0,2).toUpperCase())+'</div>';
+      var chips=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="chip" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
+      return '<article class="card"><div class="top">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3></div></div>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+(chips?'<div class="chips">'+chips+'</div>':'')+'</article>'}).join("")+'</div>';
+  }
+  function paintProfiles(){var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml()}
+  async function startProfiles(){
+    if(profSub)return;profSub=true;
+    try{var db=await dbp();profSub=db.collection("profiles").onSnapshot(function(snap){ui.profiles=readSnap(snap);paintProfiles();
+      if(!ui.profLoaded){ui.profLoaded=true;var fb=document.getElementById("profFormBox"),me2=ui.myId;
+        if(fb&&me2&&!fb.contains(document.activeElement))fb.innerHTML=profileForm(ui.profiles.find(function(x){return x.id===me2})||{})}},function(){profSub=null})}catch(e){profSub=null}
+  }
   function liveAfterRender(r){
+    if(r==="profiles")startProfiles();
     startLive();
     if(!ui.myId)return;
     if(r==="my-scrims"){markRead()}
@@ -949,6 +1035,7 @@ const claude={
   async function upd(coll,id,data,fail){try{var db=await dbp();await db.collection(coll).doc(id).update(data);return true}catch(e){toast(fail||"Could not update",true);return false}}
   async function note(uidTo,text){try{var db=await dbp();await db.collection("notifs").add({toUid:uidTo,text:text,createdAt:Date.now(),read:false})}catch(e){}}
   var acts={
+    profdel:async function(){try{var db=await dbp();await db.collection("profiles").doc(ui.myId).delete();toast("Profile deleted");rerender()}catch(e){toast("Could not delete",true)}},
     signin:function(){claude.signIn().catch(function(){toast("Sign-in failed. Allow pop-ups and try again.",true)})},
     signout:function(){claude.signOut()},
     seed:async function(id,b){
@@ -1014,6 +1101,19 @@ const claude={
       try{var db=await dbp();await db.collection("lfs").doc(ui.myId).set(rec);ui.findOpen=false;var fb=document.getElementById("findFormBox");if(fb)fb.innerHTML="";toast("You are listed. Pick a team to match with.")}
       catch(x){err.textContent="Could not save. Sign in with Google and try again."}
     }else if(f.id==="chatForm"){e.preventDefault();sendChat(f)}
+    else if(f.id==="profileForm"){
+      e.preventDefault();
+      var d3=new FormData(f),pe=document.getElementById("profErr"),links={};
+      for(var li=0;li<LINKS.length;li++){
+        var raw=String(d3.get("l_"+LINKS[li][0])||"").trim(),c=cleanLink(LINKS[li][2],raw);
+        if(c===null){pe.textContent=LINKS[li][1]+": enter a valid "+LINKS[li][1]+" link.";return}
+        if(c)links[LINKS[li][0]]=c;
+      }
+      var prof={name:String(d3.get("name")).trim().slice(0,30),bio:String(d3.get("bio")||"").trim().slice(0,300),links:links,photo:ui.photo||"",updatedAt:Date.now()};
+      if(!prof.name){pe.textContent="Enter a display name.";return}
+      try{var dbq=await dbp();await dbq.collection("profiles").doc(ui.myId).set(prof);pe.textContent="";toast("Profile saved")}
+      catch(x){pe.textContent="Could not save your profile. Sign in and try again."}
+    }
     else if(f.id==="ticketForm"){
       e.preventDefault();
       var d2=new FormData(f),er=document.getElementById("ticketErr"),id=uid("t"),now=Date.now();
@@ -1227,10 +1327,17 @@ const claude={
   scrim.addEventListener("click",closeMenu);
   drawer.addEventListener("click",function(e){if(e.target.closest("a"))closeMenu()});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&drawer.classList.contains("open")){closeMenu();menuBtn.focus()}});
-  document.getElementById("themeBtn").addEventListener("click",function(){
-    var el=document.documentElement;var dark=el.getAttribute("data-theme")?el.getAttribute("data-theme")==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
-    el.setAttribute("data-theme",dark?"light":"dark");
-  });
+  (function(){
+    var sel=document.getElementById("skinSel"),el=document.documentElement;
+    function current(){var sk=el.getAttribute("data-skin");if(sk)return sk;var t=el.getAttribute("data-theme");return t?(t==="light"?"light":"blue"):(matchMedia("(prefers-color-scheme: dark)").matches?"blue":"light")}
+    function apply(v){
+      if(v==="light"){el.setAttribute("data-theme","light");el.removeAttribute("data-skin")}
+      else{el.setAttribute("data-theme","dark");if(v==="blue")el.removeAttribute("data-skin");else el.setAttribute("data-skin",v)}
+      try{localStorage.setItem("sf-skin",v)}catch(e){}
+    }
+    sel.value=current();
+    sel.addEventListener("change",function(){apply(sel.value)});
+  })();
   var navTimer=null;
   window.addEventListener("hashchange",function(){
     ui.q="";ui.tier="";ui.sent=false;ui.sentP=false;ui.sentS=false;
@@ -1256,7 +1363,7 @@ const claude={
   function renderAuthBtn(){var b=document.getElementById("authBtn");if(b)b.textContent=ui.myId?"Sign out":"Sign in"}
   function applyAuth(u){
     var em=u&&u.emailVerified?String(u.email||"").toLowerCase():"";
-    ui.myId=u?u.uid:null;
+    ui.myId=u?u.uid:null;ui.photo=(u&&u.photoURL)||"";
     ui.adminNick=ADMIN_EMAILS[em]||"";ui.unlocked=!!ui.adminNick;
     stopLive();renderAuthBtn();
     if(u){claude.use("db").then(function(db){db.collection("users").doc(u.uid).set({name:u.displayName||"Player"})}).catch(function(){});startLive()}
@@ -1289,15 +1396,15 @@ const claude={
   (function(){
     var bv=document.querySelector("video.banner");if(!bv)return;
     var ua=navigator.userAgent,wk=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)||(/Safari/.test(ua)&&!/Chrome|Chromium|Android|Edg|OPR/.test(ua));
-    function isDark(){var t=document.documentElement.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
+    function bkey(){var d=document.documentElement,sk=d.getAttribute("data-skin");if(sk)return sk;var t=d.getAttribute("data-theme");return t?(t==="light"?"light":"dark"):(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
     function setBanner(){
-      var src=wk?(isDark()?"banner-dark.mp4":"banner-light.mp4"):"banner.webm";
+      var src=wk?"banner-"+bkey()+".mp4":"banner.webm";
       if(bv.getAttribute("data-src")===src)return;
       bv.setAttribute("data-src",src);bv.muted=true;bv.defaultMuted=true;bv.loop=true;bv.src=src;bv.load();
       var pr=bv.play();if(pr&&pr.catch)pr.catch(function(){});
     }
     setBanner();
-    new MutationObserver(setBanner).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+    new MutationObserver(setBanner).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-skin"]});
     try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",setBanner)}catch(e){}
     function kick(){if(bv.paused){var pr=bv.play();if(pr&&pr.catch)pr.catch(function(){})}}
     bv.addEventListener("ended",function(){bv.currentTime=0;kick()});
