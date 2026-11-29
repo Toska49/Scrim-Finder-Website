@@ -214,7 +214,7 @@ nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 
 <section class="hero"><div class="wrap hero-row">
   <div>
-    <a class="bannerlink" href="#bio" aria-label="Open Bio page"><video class="banner" autoplay muted loop playsinline aria-label="SF Network ScrimFinder banner"><source src="banner.webm" type="video/webm"></video></a>
+    <a class="bannerlink" href="#bio" aria-label="Open Bio page"><video class="banner" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-label="SF Network ScrimFinder banner"></video></a>
     <p>Find your next scrim. Browse teams and players, check the tier lists, and register your team.</p>
   </div>
   <div class="stats" id="stats"></div>
@@ -1284,6 +1284,27 @@ const claude={
     e.preventDefault();var w=window.open("about:blank");
     fetch(a.getAttribute("href")).then(function(r){return r.blob()}).then(function(b){if(w)w.location=URL.createObjectURL(b)}).catch(function(){if(w)w.close()});
   });
+  // Banner video: webm with transparency everywhere except Safari/iOS (no alpha support there),
+  // which gets an H.264 MP4 flattened on the theme background so it loops with no black box.
+  (function(){
+    var bv=document.querySelector("video.banner");if(!bv)return;
+    var ua=navigator.userAgent,wk=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)||(/Safari/.test(ua)&&!/Chrome|Chromium|Android|Edg|OPR/.test(ua));
+    function isDark(){var t=document.documentElement.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
+    function setBanner(){
+      var src=wk?(isDark()?"banner-dark.mp4":"banner-light.mp4"):"banner.webm";
+      if(bv.getAttribute("data-src")===src)return;
+      bv.setAttribute("data-src",src);bv.muted=true;bv.defaultMuted=true;bv.loop=true;bv.src=src;bv.load();
+      var pr=bv.play();if(pr&&pr.catch)pr.catch(function(){});
+    }
+    setBanner();
+    new MutationObserver(setBanner).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+    try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",setBanner)}catch(e){}
+    function kick(){if(bv.paused){var pr=bv.play();if(pr&&pr.catch)pr.catch(function(){})}}
+    bv.addEventListener("ended",function(){bv.currentTime=0;kick()});
+    bv.addEventListener("pause",function(){if(!document.hidden)setTimeout(kick,300)});
+    document.addEventListener("visibilitychange",function(){if(!document.hidden)kick()});
+    ["touchstart","click","scroll"].forEach(function(ev){document.addEventListener(ev,kick,{once:true,passive:true})});
+  })();
   claude.onAuth(applyAuth);
 })();
 </script>
