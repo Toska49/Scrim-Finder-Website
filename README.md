@@ -1,11 +1,9 @@
-# ScrimFinder site
+# ScrimFinder
 
-Files: index.html (whole site), logo.jpg, banner.webm, banner-social.jpg, data/state.json (teams/players snapshot).
+Static site (index.html) + Firebase (Google sign-in, Firestore).
 
-Upload everything in this folder to a GitHub repo (Add file > Upload files).
-
-Note: the team registration, Scrim Finder, chat, support and admin saving
-features run on Claude's runtime. On your own hosting they need a backend
-(Firebase or Supabase) before they work. The static pages (teams, players,
-rankings, bio) display from data/state.json. Team logos are stored on Claude
-(/_blob/...) and must be re-uploaded as normal files when migrating.
+- Admin emails: `ADMIN_EMAILS` in index.html and `isAdmin()` in firestore.rules (must match).
+- Rules: paste firestore.rules into Firebase Console > Firestore > Rules > Publish.
+- Hosting: GitHub Pages (Settings > Pages > Deploy from branch `main`, folder `/ (root)`).
+- After deploy, add the site domain (e.g. toska49.github.io) in Firebase Console > Authentication > Settings > Authorized domains.
+- First run: sign in as an admin, open Admin and press "Import starter data".

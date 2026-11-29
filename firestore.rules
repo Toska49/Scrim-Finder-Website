@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    // Admin Google accounts. Keep in sync with ADMIN_EMAILS in index.html.
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['replace_toska@gmail.com', 'replace_carlex@gmail.com'];
+    }
+    function isPart(matchId) {
+      let m = get(/databases/$(database)/documents/matches/$(matchId)).data;
+      return m.fromUid == me() || m.toUid == me();
+    }
+
+    // Public data: everyone reads, only admins write.
+    match /teams/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /players/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /scrims/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /blacklist/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Pending requests: signed-in users send, admins review.
+    match /submissions/{id} {
+      allow create: if signedIn() && request.resource.data.ownerId == me();
+      allow read, update, delete: if isAdmin();
+    }
+    match /playerSubmissions/{id} {
+      // only the verified team's owner may add players
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.ownerId == me();
+      allow read, update, delete: if isAdmin();
+    }
+    match /scrimSubmissions/{id} {
+      allow create: if signedIn() && request.resource.data.ownerId == me();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Scrim Finder listings: one per user (doc id = user id).
+    match /lfs/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && id == me() && request.resource.data.uid == me();
+      allow delete: if signedIn() && (id == me() || isAdmin());
+    }
+
+    // Match requests: only the two teams and admins.
+    match /matches/{id} {
+      allow read: if signedIn() && (resource.data.fromUid == me() || resource.data.toUid == me() || isAdmin());
+      allow create: if signedIn() && request.resource.data.fromUid == me() && request.resource.data.status == 'pending';
+      allow update, delete: if signedIn() && (resource.data.fromUid == me() || resource.data.toUid == me() || isAdmin());
+    }
+    // Scrim chat: only the two teams (read) and admins (read only).
+    match /msgs/{id} {
+      allow read: if signedIn() && (isAdmin() || isPart(resource.data.matchId));
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && isPart(request.resource.data.matchId)
+        && get(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data.status != 'closed';
+      allow update, delete: if isAdmin();
+    }
+
+    // Notifications: only the receiver reads; anyone signed in can send.
+    match /notifs/{id} {
+      allow read: if signedIn() && resource.data.toUid == me();
+      allow create: if signedIn();
+      allow update: if signedIn() && resource.data.toUid == me();
+      allow delete: if signedIn() && (resource.data.toUid == me() || isAdmin());
+    }
+
+    // Support: only the ticket owner and admins.
+    match /tickets/{id} {
+      allow read: if signedIn() && (resource.data.uid == me() || isAdmin());
+      allow create: if signedIn() && request.resource.data.uid == me();
+      allow update: if signedIn() && (resource.data.uid == me() || isAdmin());
+      allow delete: if isAdmin();
+    }
+    match /tmsgs/{id} {
+      allow read: if signedIn() && (isAdmin()
+        || get(/databases/$(database)/documents/tickets/$(resource.data.ticketId)).data.uid == me());
+      allow create: if signedIn() && request.resource.data.uid == me()
+        && ((request.resource.data.admin == true && isAdmin())
+            || (request.resource.data.admin == false
+                && get(/databases/$(database)/documents/tickets/$(request.resource.data.ticketId)).data.uid == me()));
+      allow update, delete: if isAdmin();
+    }
+
+    // Names for the admin "change owner" search.
+    match /users/{id} {
+      allow read: if signedIn();
+      allow write: if signedIn() && id == me();
+    }
+  }
+}
