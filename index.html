@@ -245,12 +245,13 @@ let curUser=null;
 function wrapQuery(q){
   return {
     onSnapshot:function(ok,err){return onSnapshot(q,function(s){ok({docs:s.docs.map(function(d){return {id:d.id,data:function(){return d.data()}}})})},err||function(){})},
-    where:function(f,op,v){return wrapQuery(query(q,where(f,op,v)))}
+    where:function(f,op,v){return wrapQuery(query(q,where(f,op,v)))},
+    get:function(){return getDocs(q).then(function(s){return {docs:s.docs.map(function(d){return {id:d.id,data:function(){return d.data()}}})}})}
   };
 }
 const dbApi={collection:function(name){
   const c=fsCol(fdb,name),w=wrapQuery(c);
-  return {onSnapshot:w.onSnapshot,where:w.where,add:function(d){return addDoc(c,d)},
+  return {onSnapshot:w.onSnapshot,where:w.where,get:w.get,add:function(d){return addDoc(c,d)},
     doc:function(id){const r=fsDoc(c,id);return {set:function(d){return setDoc(r,d)},update:function(d){return updateDoc(r,d)},delete:function(){return deleteDoc(r)}}}};
 }};
 function blobToDataUrl(b){return new Promise(function(res,rej){const r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsDataURL(b)})}
@@ -860,7 +861,7 @@ const claude={
     return '<div class="pend">'+l.map(function(t){
       var flag=adm?(t.lastBy==="user"&&t.status!=="closed"?' <span class="adminTag">New</span>':''):(t.lastBy==="admin"?' <span class="adminTag">Admin replied</span>':'');
       return '<div class="pitem"><div><b>'+esc(t.subject)+'</b>'+flag+'<div class="meta">'+esc(t.nick)+' · '+(t.status==="closed"?'Closed':'Open')+' · '+fmtDate(t.lastAt||t.createdAt)+'</div></div><div class="acts"><button class="btn sm" data-act="tkopen" data-id="'+esc(t.id)+'" type="button">Open</button>'+
-        (adm?'<button class="btn ghost sm" data-act="tkclose" data-id="'+esc(t.id)+'" data-st="'+(t.status==="closed"?'open':'closed')+'" type="button">'+(t.status==="closed"?'Reopen':'Close')+'</button>':'')+'</div></div>'}).join("")+'</div>';
+        (adm?'<button class="btn ghost sm" data-act="tkclose" data-id="'+esc(t.id)+'" data-st="'+(t.status==="closed"?'open':'closed')+'" type="button">'+(t.status==="closed"?'Reopen':'Close')+'</button><button class="btn danger sm" data-act="tkdel" data-id="'+esc(t.id)+'" type="button">Delete</button>':'')+'</div></div>'}).join("")+'</div>';
   }
   function adminChatsHtml(){
     var l=ui.matches.filter(function(m){return m.status==="accepted"||m.status==="closed"}).sort(byNew);
@@ -988,6 +989,17 @@ const claude={
     achat:function(id){openChat({kind:"match",id:id,admin:true})},
     aclose:function(id){upd("matches",id,{status:"closed"},"Could not close")},
     tkopen:function(id){openChat({kind:"ticket",id:id,admin:route()==="admin"})},
+    tkdel:async function(id,b){
+      if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent="Delete"},4000);return}
+      b.disabled=true;
+      try{
+        var db=await dbp(),ms=await db.collection("tmsgs").where("ticketId","==",id).get();
+        await Promise.all(ms.docs.map(function(d){return db.collection("tmsgs").doc(d.id).delete()}));
+        await db.collection("tickets").doc(id).delete();
+        if(ui.chatRef&&ui.chatRef.kind==="ticket"&&ui.chatRef.id===id)acts.closechat();
+        toast("Ticket deleted");
+      }catch(e){toast("Could not delete the ticket",true);b.disabled=false}
+    },
     tkclose:function(id,b){upd("tickets",id,{status:b.dataset.st,lastAt:Date.now()},"Could not update ticket")},
     closechat:function(){if(logUnsub){logUnsub();logUnsub=null}ui.chatRef=null;var b=document.getElementById("chatBox");if(b)b.innerHTML=""}
   };
