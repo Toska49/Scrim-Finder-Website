@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ScrimFinder</title>
-<script>try{var v=localStorage.getItem("sf-skin"),d=document.documentElement;if(v==="light"){d.setAttribute("data-theme","light")}else if(v&&v!=="blue"&&/^(standoff2|cs2|gta6)$/.test(v)){d.setAttribute("data-theme","dark");d.setAttribute("data-skin",v)}else if(v==="blue"){d.setAttribute("data-theme","dark")}}catch(e){}</script>
+<script>try{var v=localStorage.getItem("sf-skin"),d=document.documentElement;if(v==="light"){d.setAttribute("data-theme","light")}else if(v&&v!=="blue"&&/^(standoff2|cs2|gta6|gold)$/.test(v)){d.setAttribute("data-theme","dark");d.setAttribute("data-skin",v)}else if(v==="blue"){d.setAttribute("data-theme","dark")}}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,700;1,800;1,900&family=Inter:wght@400;500;600&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0}
@@ -30,6 +30,10 @@
   --bg:#11151a; --surface:#1a2028; --surface2:#232b35; --line:#38434f;
   --fg:#e8edf3; --muted:#8f9eb0; --accent:#de9b35; --accent2:#f2bd68; --on-accent:#151008;
   --gold:#f2bd68; --silver:#b4c0cf; --bronze:#d98a4a; --good:#6fd49a; --bad:#ef6a6a; color-scheme:dark}
+:root[data-skin="gold"]{
+  --bg:#0b0a07; --surface:#17140d; --surface2:#221d11; --line:#4a3d1c;
+  --fg:#f7f1df; --muted:#b5a77f; --accent:#e8b230; --accent2:#ffd46a; --on-accent:#1a1200;
+  --gold:#ffd46a; --silver:#cfc9b8; --bronze:#cf9250; --good:#6fe0a0; --bad:#ff6a5a; color-scheme:dark}
 :root[data-skin="gta6"]{
   --bg:#14061f; --surface:#230b34; --surface2:#321048; --line:#5b2a7a;
   --fg:#fff1f7; --muted:#d7a9c9; --accent:#ff4f9a; --accent2:#ff9d57; --on-accent:#1d0212;
@@ -41,6 +45,10 @@ select.theme{background:var(--surface);color:var(--fg);padding:5px 8px}
 select.theme option{background:var(--surface);color:var(--fg)}
 /* flag backdrop */
 @font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
+.mechip{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg)}.mechip[hidden]{display:none}
+.mechip img,.mechip .av{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}.mechip .av{display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:12px}
+.mechip .nm{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.mechip .nm{display:none}}
 .flag{font-family:"Twemoji Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .f textarea{width:100%;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;resize:vertical;min-width:0}
 .avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
@@ -221,14 +229,27 @@ fieldset.times{border:1px solid var(--line);border-radius:8px;margin:12px 0;padd
 .pts{font-weight:700;font-variant-numeric:tabular-nums}.pts.up{color:var(--good)}.pts.down{color:var(--bad)}
 .rk{font-family:var(--font-d);font-style:italic;font-weight:900}.rk.r1{color:var(--gold)}.rk.r2{color:var(--silver)}.rk.r3{color:var(--bronze)}
 .rtable td img{width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-right:8px;border-radius:4px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(sf-bg.png) center 55%/min(88vmin,760px) no-repeat;opacity:.06}
+:root[data-theme="light"] body::before{filter:invert(1);opacity:.07}
+:root[data-skin="gold"] body::before{opacity:.07}
+.logoimg.gold{width:auto;height:34px;border:0;background:none;border-radius:0;object-fit:contain}
+.ngrp{display:block}
+.ngrp>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-d);font-weight:900;font-style:italic;text-transform:uppercase;font-size:14px;letter-spacing:.06em;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--accent2);cursor:pointer;text-align:left}
+.ngrp>button::after{content:"+";font-size:18px;line-height:1}
+.ngrp.open>button::after{content:"\2212"}
+.ngrp .sub{display:none;flex-direction:column;gap:6px;padding:6px 0 4px 10px;border-left:2px solid var(--line);margin:6px 0 4px 6px}
+.ngrp.open .sub{display:flex}
+.ngrp.adm>button{color:var(--bad)}
+@media (min-width:900px){nav{align-items:flex-start}}
 nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 </style>
 </head><body>
 <header class="bar"><div class="wrap">
-  <a class="logo" href="#home"><img class="logoimg" src="logo.jpg" alt="SF"><b>ScrimFinder</b></a>
+  <a class="logo" href="#home"><img class="logoimg gold" src="sf-gold.png" alt="SF"><b>ScrimFinder</b></a>
   <div class="hdr-right">
     <button class="theme" id="authBtn" type="button">Sign in</button>
-    <select class="theme" id="skinSel" aria-label="Theme"><option value="blue">Blue</option><option value="light">Light</option><option value="standoff2">Standoff 2</option><option value="cs2">CS 2</option><option value="gta6">GTA 6</option></select>
+    <a class="theme mechip" id="meChip" href="#profiles" hidden></a>
+    <select class="theme" id="skinSel" aria-label="Theme"><option value="blue">Blue</option><option value="light">Light</option><option value="standoff2">Standoff 2</option><option value="cs2">CS 2</option><option value="gta6">GTA 6</option><option value="gold">Gold</option></select>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
   </div>
 </div></header>
@@ -299,7 +320,7 @@ const claude={
   var PLAYER_TIERS=["T1","T2","T2-High","T2-Mid","T2-Low","T3","Tierless"];
   var TEAM_TIERS=["T1","T2","T3","Tierless","Disband"];
   var WIN_POINTS=25,LOSS_POINTS=10; // winner gains WIN_POINTS, loser loses up to LOSS_POINTS (never below 0)
-  var ROUTES=[["home","Home"],["profiles","Profiles"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
+  var ROUTES=[["home","Home"],["profiles","Profiles"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["register-player","Register as Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
   // Social links: fill in "url" later (https only). Empty url shows "Coming soon".
   var SOCIALS=[
     {name:"Discord",url:"https://discord.gg/C5hs5rzxHP"},
@@ -384,14 +405,21 @@ const claude={
     var d=Math.ceil(left/864e5);return "Temporary · "+d+(d===1?" day":" days")+" left";
   }
   function fmtDate(ts){try{return new Date(ts).toLocaleDateString()}catch(e){return ""}}
-  function teamName(id){var t=state.teams.find(function(x){return x.id===id});return t?t.name:"No team"}
+  function teamName(id,p){var t=state.teams.find(function(x){return x.id===id});return t?t.name:((p&&p.teamText)||"No team")}
   function tierBadge(t){return '<span class="tier '+tc(t)+'">'+esc(t)+'</span>'}
   function toast(msg,bad){var b=document.getElementById("toastBox");var d=document.createElement("div");d.className="toast"+(bad?" bad":"");d.setAttribute("role","status");d.textContent=msg;b.appendChild(d);setTimeout(function(){d.remove()},3600)}
   function route(){var h=(location.hash||"").slice(1);if(h.split("/")[0]==="profile")return "profile";return ROUTES.some(function(r){return r[0]===h})?h:"home"}
 
+  var GROUPS=[["Home",["home","teams","players","blacklist"]],["Tiers & Rankings",["team-tiers","player-tiers","rankings"]],["Profile",["profiles","bio"]],["Register",["register","add-player","roster","register-player"]],["Scrim",["scrim","scrim-results","scrim-finder","my-scrims"]],["Support",["support"]],["Admin",["admin"]]];
+  var navOpen={};
   function renderNav(){
     var cur=route();if(cur==="profile")cur="profiles";
-    document.getElementById("nav").innerHTML=ROUTES.map(function(r){return '<a href="#'+r[0]+'"'+(r[0]===cur?' aria-current="page"':'')+(r[0]==="register"?' class="cta-nav"':'')+'>'+r[1]+(r[0]==="my-scrims"&&unreadN()?' <span class="badge">'+unreadN()+'</span>':'')+'</a>'}).join("");
+    var nm={};ROUTES.forEach(function(r){nm[r[0]]=r[1]});
+    document.getElementById("nav").innerHTML=GROUPS.filter(function(g){return g[0]!=="Admin"||ui.unlocked}).map(function(g){
+      var has=g[1].indexOf(cur)>=0,open=navOpen[g[0]]===undefined?has:navOpen[g[0]];
+      var bd=g[1].indexOf("my-scrims")>=0&&unreadN()?' <span class="badge">'+unreadN()+'</span>':'';
+      return '<div class="ngrp'+(open?' open':'')+(g[0]==="Admin"?' adm':'')+'"><button type="button" data-ngrp="'+g[0]+'" aria-expanded="'+(open?'true':'false')+'"><span>'+g[0]+bd+'</span></button><div class="sub">'+g[1].map(function(k){return '<a href="#'+k+'"'+(k===cur?' aria-current="page"':'')+(k==="register"?' class="cta-nav"':'')+'>'+nm[k]+(k==="my-scrims"&&unreadN()?' <span class="badge">'+unreadN()+'</span>':'')+'</a>'}).join("")+'</div></div>'}).join("");
+    document.querySelectorAll("#nav [data-ngrp]").forEach(function(b){b.addEventListener("click",function(){var g=b.parentNode,o=!g.classList.contains("open");navOpen[b.dataset.ngrp]=o;g.classList.toggle("open",o);b.setAttribute("aria-expanded",o?"true":"false")})});
     var mb=document.getElementById("menuBtn");if(mb)mb.classList.toggle("hasnew",unreadN()>0);
     document.getElementById("stats").innerHTML=
       '<div class="stat"><b>'+state.teams.length+'</b><span>Teams</span></div><div class="stat"><b>'+state.players.length+'</b><span>Players</span></div>';
@@ -422,7 +450,7 @@ const claude={
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Played <b>'+((+t.wins||0)+(+t.losses||0))+'</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+(t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+vTag(t)+exTag(t)+'</article>';
   }
   function playerCard(p){
-    return '<article class="card"><div class="top"><div class="tagbox">'+esc((p.name||"?").slice(0,2).toUpperCase())+'</div><div><h3>'+esc(p.name)+'</h3><div class="meta">'+(p.role?esc(p.role)+' · ':'')+esc(teamName(p.team))+(p.sub?' · Substitute':'')+'</div>'+(p.gameId?'<div class="pid">ID: '+esc(p.gameId)+'</div>':'')+'</div><div style="margin-left:auto">'+tierBadge(p.tier)+'</div></div>'+
+    return '<article class="card"><div class="top"><div class="tagbox">'+esc((p.name||"?").slice(0,2).toUpperCase())+'</div><div><h3>'+esc(p.name)+'</h3><div class="meta">'+(p.role?esc(p.role)+' · ':'')+esc(teamName(p.team,p))+(p.sub?' · Substitute':'')+'</div>'+(p.gameId?'<div class="pid">ID: '+esc(p.gameId)+'</div>':'')+'</div><div style="margin-left:auto">'+tierBadge(p.tier)+'</div></div>'+
       '<div class="rec">'+(p.kd?'<span>K/D <b>'+(+p.kd).toFixed(2)+'</b></span>':'')+'</div>'+vTag(p)+exTag(p)+'</article>';
   }
   function filt(list,fields){
@@ -453,7 +481,7 @@ const claude={
         '<p class="note">Is your team missing? <a href="#register">Register it here</a>.</p>';
     },
     "players":function(){
-      var l=filt(state.players,function(p){return p.name+" "+p.role+" "+teamName(p.team)});
+      var l=filt(state.players,function(p){return p.name+" "+p.role+" "+teamName(p.team,p)});
       return head("Players",toolsHtml("Search players",PLAYER_TIERS))+(l.length?'<div class="grid">'+l.map(playerCard).join("")+'</div>':'<div class="empty">No players found.</div>');
     },
     "team-tiers":function(){return head("Team Tiers")+tierBoard(state.teams,"No teams in this tier",function(t){return t.tag},TEAM_TIERS)},
@@ -484,6 +512,22 @@ const claude={
         '<p class="note">An admin will review the player and decide the tier.</p>'+
         '<p class="err" id="apErr" role="alert"></p>'+(ui.sentP?'<p class="ok" role="status">Player sent. An admin will review it soon.</p>':'')+
         '<button class="btn" type="submit" id="apBtn">Submit player</button></form>';
+    },
+    "register-player":function(){
+      var head0=head("Register as Player");
+      if(!ui.myId)return head0+'<div class="empty">Sign in with Google to register yourself as a player.</div>';
+      var mine=state.players.find(function(p){return p.uid===ui.myId});
+      var teams=state.teams.slice().sort(function(a,b){return a.name.localeCompare(b.name)});
+      return head0+'<form class="panel reg" id="rpForm"><div class="f one">'+
+        '<label>Nick<input name="name" required maxlength="30" autocomplete="off" value="'+esc(ui.dname||"")+'"></label>'+
+        '<label>Player ID<input name="gameId" required maxlength="30" autocomplete="off"></label>'+
+        '<label>Role<input name="role" required maxlength="20" placeholder="e.g. Entry, IGL, Sniper" autocomplete="off"></label>'+
+        '<label>Team<select name="teamId" id="rpTeam"><option value="">No team / type my own</option>'+teams.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ['+esc(t.tag)+']</option>'}).join("")+'</select></label>'+
+        '<label id="rpOwnBox">Team name or tag<input name="teamText" maxlength="40" placeholder="Your team tag or name (optional)" autocomplete="off"></label></div>'+
+        '<p class="note">You do not need a registered team. An admin will review your request and pick your tier. Create or edit your <a href="#profiles">profile</a> any time.</p>'+
+        (mine?'<p class="note">You already have a verified player entry. Sending again adds a new request.</p>':'')+
+        '<p class="err" id="rpErr" role="alert"></p>'+(ui.sentRP?'<p class="ok" role="status">Sent. An admin will review it soon.</p>':'')+
+        '<button class="btn" type="submit" id="rpBtn">Submit</button></form>';
     },
     "roster":function(){
       if(!ui.myId)return head("Team Roster")+'<div class="empty">Sign in with Google to send your roster.</div>';
@@ -553,7 +597,7 @@ const claude={
       }
       var pl=state.players.slice().sort(function(a,b){return PLAYER_TIERS.indexOf(a.tier)-PLAYER_TIERS.indexOf(b.tier)||(+b.kd||0)-(+a.kd||0)||String(a.name).localeCompare(String(b.name))});
       return head("Rankings")+tabs+(pl.length?'<div class="panel tablewrap"><table class="rtable"><thead><tr><th>Rank</th><th>Player</th><th>ID</th><th>Team</th><th>Tier</th><th>K/D</th></tr></thead><tbody>'+
-        pl.map(function(p,i){return '<tr><td>'+rk(i)+'</td><td>'+esc(p.name)+(p.role?' <span class="meta">'+esc(p.role)+'</span>':'')+'</td><td>'+esc(p.gameId||"—")+'</td><td>'+esc(teamName(p.team))+'</td><td>'+tierBadge(p.tier)+'</td><td>'+(p.kd?(+p.kd).toFixed(2):"—")+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No players yet.</div>')+
+        pl.map(function(p,i){return '<tr><td>'+rk(i)+'</td><td>'+esc(p.name)+(p.role?' <span class="meta">'+esc(p.role)+'</span>':'')+'</td><td>'+esc(p.gameId||"—")+'</td><td>'+esc(teamName(p.team,p))+'</td><td>'+tierBadge(p.tier)+'</td><td>'+(p.kd?(+p.kd).toFixed(2):"—")+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No players yet.</div>')+
         '<p class="note">Players are ranked by tier, then K/D.</p>';
     },
     "profile":function(){return head("Profile",'<a class="btn ghost sm" href="#profiles">&larr; All profiles</a>')+'<div id="profDetail">'+profileDetailHtml()+'</div>'},
@@ -598,9 +642,9 @@ const claude={
     if(!ui.pendingP.length)return '<div class="empty">No pending players.</div>';
     return '<div class="pend">'+ui.pendingP.map(function(r){
       var t=state.teams.find(function(x){return x.id===r.teamId});
-      var bad=!t||t.ownerId!==r.ownerId;
+      var bad=!r.self&&(!t||t.ownerId!==r.ownerId);
       return '<div class="pitem"><div><b>'+esc(r.name)+'</b> <span class="meta">ID '+esc(r.gameId)+' · '+esc(r.role||"no role")+(r.sub?' · SUB':(r.slot?' · STARTER':''))+'</span>'+
-        '<div class="meta">'+esc(r.teamName)+' ['+esc(r.tag)+'] · owner '+esc(t&&t.ownerNick?t.ownerNick:"unknown")+'</div>'+
+        '<div class="meta">'+(r.self?'SELF-REGISTERED · team: '+esc(r.teamName||"none")+(r.tag?' ['+esc(r.tag)+']':''):esc(r.teamName)+' ['+esc(r.tag)+'] · owner '+esc(t&&t.ownerNick?t.ownerNick:"unknown"))+'</div>'+
         (bad?'<div class="err">Sender does not own this team</div>':'')+'</div>'+
         '<div class="acts"><select data-pptier="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("Tierless",PLAYER_TIERS)+'</select>'+
         '<button class="btn sm" data-vplayer="'+esc(r.id)+'" type="button">Verify Player</button>'+
@@ -744,8 +788,8 @@ const claude={
       if(!r){toast("Player request not found. Reload the page and try again.",true);return}
       var pick=box.querySelector('[data-pptier="'+id+'"]');
       var tier=pick?pick.value:"T3";
-      var t=state.teams.find(function(x){return x.id===r.teamId});
-      state.players.push({id:uid("p"),name:String(r.name||"").slice(0,30),gameId:String(r.gameId||"").slice(0,30),role:String(r.role||"").slice(0,20),team:t?t.id:"",tier:tier,kd:0,verified:true,sub:!!r.sub});
+      var t=state.teams.find(function(x){return x.id===(r.self?r.regTeamId:r.teamId)});
+      state.players.push({id:uid("p"),name:String(r.name||"").slice(0,30),gameId:String(r.gameId||"").slice(0,30),role:String(r.role||"").slice(0,20),team:t?t.id:"",teamText:(!t&&r.self)?String(r.teamName||"").slice(0,40):"",uid:r.self?String(r.ownerId||""):"",tier:tier,kd:0,verified:true,sub:!!r.sub});
       ui.pendingP=ui.pendingP.filter(function(x){return x.id!==id});
       rerender();
       await save("Player verified");
@@ -892,15 +936,24 @@ const claude={
   function profileId(){return decodeURIComponent((location.hash||"").slice(1).split("/")[1]||"")}
   function profileDetailHtml(){
     var id=profileId(),x=ui.profiles.find(function(p){return p.id===id});
+    if(!x&&id===ui.myId&&ui.profLoaded)return '<div class="empty">You have not created a profile yet. <a href="#profiles">Create your profile</a></div>';
     if(!x)return ui.profLoaded?'<div class="empty">This user has no profile yet.</div>':'<div class="empty">Loading…</div>';
     var photo=/^https:\/\//.test(x.photo||"")?'<img class="avatar" style="width:84px;height:84px" src="'+esc(x.photo)+'" alt="" referrerpolicy="no-referrer">':'<div class="tagbox">'+esc((x.name||"?").slice(0,2).toUpperCase())+'</div>';
     var links=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="btn ghost" style="margin:0" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
     var teams=state.teams.filter(function(t){return t.ownerId===id});
     return '<article class="panel"><div class="top">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3></div></div>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+
-      (links?'<div class="acts" style="flex-wrap:wrap;gap:8px">'+links+'</div>':'<p class="note">No links added.</p>')+
+      (links?'<div class="acts" style="flex-wrap:wrap;gap:8px">'+links+'</div>':'<p class="note">No links added.</p>')+(id===ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn sm" href="#profiles">Edit profile</a></div>':'')+
       (teams.length?'<h3 style="margin:18px 0 8px">Teams</h3><div class="pend">'+teams.map(function(t){return '<div class="pitem"><div><b>'+esc(t.name)+'</b> <span class="meta">['+esc(t.tag)+']</span></div>'+tierBadge(t.tier)+'</div>'}).join("")+'</div>':'')+'</article>';
   }
+  function renderMe(){
+    var a=document.getElementById("meChip");if(!a)return;
+    if(!ui.myId){a.hidden=true;return}
+    var mine=ui.profiles.find(function(x){return x.id===ui.myId}),name=(mine&&mine.name)||ui.dname||"Me",photo=(mine&&mine.photo)||ui.photo;
+    a.hidden=false;a.href="#profile/"+encodeURIComponent(ui.myId);a.title="My profile";
+    a.innerHTML=(/^https:\/\//.test(photo||"")?'<img src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="av">'+esc(name.slice(0,1).toUpperCase())+'</span>')+'<span class="nm">'+esc(name)+'</span>';
+  }
   function paintProfiles(){
+    renderMe();
     var pd=document.getElementById("profDetail");if(pd)pd.innerHTML=profileDetailHtml();
     var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml();
     var a=document.getElementById("adminProf");if(a)a.innerHTML=adminProfilesHtml();
@@ -1238,6 +1291,21 @@ const claude={
         btn.disabled=false;
       }
     });
+    var rpf=document.getElementById("rpForm");
+    if(rpf){
+      var rps=document.getElementById("rpTeam"),rpo=document.getElementById("rpOwnBox");
+      rps.addEventListener("change",function(){rpo.hidden=!!rps.value});
+      rpf.addEventListener("submit",async function(e){e.preventDefault();
+        var f=new FormData(rpf),err=document.getElementById("rpErr"),btn=document.getElementById("rpBtn");
+        var t=state.teams.find(function(x){return x.id===f.get("teamId")});
+        var rec={self:true,teamId:"",teamName:t?t.name:String(f.get("teamText")||"").trim().slice(0,40),tag:t?t.tag:"",regTeamId:t?t.id:"",name:String(f.get("name")).trim().slice(0,30),gameId:String(f.get("gameId")).trim().slice(0,30),role:String(f.get("role")).trim().slice(0,20),ownerId:ui.myId,status:"pending",createdAt:Date.now()};
+        if(!rec.name||!rec.gameId||!rec.role){err.textContent="Fill in all fields.";return}
+        btn.disabled=true;err.textContent="";
+        try{var db=await claude.use("db");if(!db){err.textContent="Sign in with Google first.";btn.disabled=false;return}
+          await db.collection("playerSubmissions").add(rec);ui.sentRP=true;rerender();
+        }catch(x){err.textContent=(x&&x.code==="permission-denied")?"Could not send. Make sure you are signed in (and the site rules are up to date).":"Could not send. Try again in a moment.";btn.disabled=false}
+      });
+    }
     var af=document.getElementById("apForm");
     if(af){
       var sel=document.getElementById("apTeam");
@@ -1385,9 +1453,9 @@ const claude={
   function renderAuthBtn(){var b=document.getElementById("authBtn");if(b)b.textContent=ui.myId?"Sign out":"Sign in"}
   function applyAuth(u){
     var em=u&&u.emailVerified?String(u.email||"").toLowerCase():"";
-    ui.myId=u?u.uid:null;ui.photo=(u&&u.photoURL)||"";
+    ui.myId=u?u.uid:null;ui.photo=(u&&u.photoURL)||"";ui.dname=(u&&u.displayName)||"";
     ui.adminNick=ADMIN_EMAILS[em]||"";ui.unlocked=!!ui.adminNick;
-    stopLive();renderAuthBtn();
+    stopLive();renderAuthBtn();renderMe();if(u)startProfiles();
     if(u){claude.use("db").then(function(db){db.collection("users").doc(u.uid).set({name:u.displayName||"Player"})}).catch(function(){});startLive()}
     softRerender();
   }
@@ -1418,7 +1486,7 @@ const claude={
   (function(){
     var bv=document.querySelector("video.banner");if(!bv)return;
     var ua=navigator.userAgent,wk=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)||(/Safari/.test(ua)&&!/Chrome|Chromium|Android|Edg|OPR/.test(ua));
-    function bkey(){var d=document.documentElement,sk=d.getAttribute("data-skin");if(sk)return sk;var t=d.getAttribute("data-theme");return t?(t==="light"?"light":"dark"):(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+    function bkey(){var d=document.documentElement,sk=d.getAttribute("data-skin");if(sk)return sk==="gold"?"dark":sk;var t=d.getAttribute("data-theme");return t?(t==="light"?"light":"dark"):(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
     function setBanner(){
       var src=wk?"banner-"+bkey()+".mp4":"banner.webm";
       if(bv.getAttribute("data-src")===src)return;

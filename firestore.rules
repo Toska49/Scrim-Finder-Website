@@ -28,9 +28,11 @@ service cloud.firestore {
     }
     match /playerSubmissions/{id} {
       // only the verified team's owner may add players
+      // team owners add players; any signed-in user may submit themselves (self == true)
       allow create: if signedIn()
         && request.resource.data.ownerId == me()
-        && get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.ownerId == me();
+        && ((request.resource.data.get('self', false) == true)
+            || get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.ownerId == me());
       allow read, update, delete: if isAdmin();
     }
     match /scrimSubmissions/{id} {
