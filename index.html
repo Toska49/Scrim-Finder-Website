@@ -78,7 +78,7 @@ nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 .theme{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer;color:var(--muted);font-size:12px}
 
 .hero{padding-block:22px 6px}
-.banner{display:block;width:100%;max-width:720px;aspect-ratio:1400/560;height:auto;object-fit:cover;border-radius:10px}
+.banner{display:block;width:100%;max-width:720px;aspect-ratio:1200/440;height:auto}
 .hero-row{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
 .hero-row>*{min-width:0}
 .hero p{color:var(--muted);max-width:44ch;margin:8px 0 0}
@@ -198,6 +198,8 @@ a.soc:hover{border-color:var(--accent)}
 .socpanel{max-width:760px;min-height:280px;display:flex;flex-direction:column;padding:22px;border-color:#3b2a7a;
   background:linear-gradient(rgba(4,4,16,.35),rgba(4,4,16,.7)),url(banner-social.jpg) center/cover no-repeat}
 .socpanel h3{color:#fff;margin-bottom:auto}
+.socpanel{background:linear-gradient(rgba(0,0,0,.68),rgba(0,0,0,.68)),url(banner-website.jpg) center/cover no-repeat;border-color:var(--accent)}
+.socpanel h3{color:#f7f1df}
 .socpanel .socials{margin-top:18px}
 .socpanel .soc{background:rgba(8,6,28,.72);border-color:rgba(150,110,255,.55);color:#fff}
 .socpanel .soc span{color:#b9a2ff}
@@ -261,7 +263,7 @@ nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 
 <section class="hero"><div class="wrap hero-row">
   <div>
-    <a class="bannerlink" href="#bio" aria-label="Open Bio page"><img class="banner" src="banner-website.jpg" alt="SF Network website banner"></a>
+    <a class="bannerlink" href="#bio" aria-label="Open Bio page"><video class="banner" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-label="SF Network ScrimFinder banner"></video></a>
     <p>Find your next scrim. Browse teams and players, check the tier lists, and register your team.</p>
   </div>
   <div class="stats" id="stats"></div>
