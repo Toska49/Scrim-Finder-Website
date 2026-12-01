@@ -78,7 +78,7 @@ nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 .theme{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer;color:var(--muted);font-size:12px}
 
 .hero{padding-block:22px 6px}
-.banner{display:block;width:100%;max-width:720px;aspect-ratio:1200/440;height:auto}
+.banner{display:block;width:100%;max-width:720px;aspect-ratio:1400/560;height:auto;object-fit:cover;border-radius:10px}
 .hero-row{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
 .hero-row>*{min-width:0}
 .hero p{color:var(--muted);max-width:44ch;margin:8px 0 0}
@@ -261,7 +261,7 @@ nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 
 <section class="hero"><div class="wrap hero-row">
   <div>
-    <a class="bannerlink" href="#bio" aria-label="Open Bio page"><video class="banner" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-label="SF Network ScrimFinder banner"></video></a>
+    <a class="bannerlink" href="#bio" aria-label="Open Bio page"><img class="banner" src="banner-website.jpg" alt="SF Network website banner"></a>
     <p>Find your next scrim. Browse teams and players, check the tier lists, and register your team.</p>
   </div>
   <div class="stats" id="stats"></div>
