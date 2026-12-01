@@ -4,7 +4,7 @@
 <meta name="description" content="ScrimFinder by SF Network: find your next scrim, browse registered teams and players, check tier lists and rankings, and register your team.">
 <meta name="keywords" content="scrim finder, scrim, esports, Standoff 2, team tiers, player tiers, SF Network, ScrimFinder">
 <link rel="canonical" href="https://toska49.github.io/Scrim-Finder-Website/">
-<link rel="icon" type="image/png" href="sf-gold.png">
+<link rel="icon" type="image/png" href="logo-gold.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ScrimFinder">
 <meta property="og:title" content="ScrimFinder | SF Network"><meta property="og:description" content="Find your next scrim. Browse teams and players, check tier lists and rankings, and register your team.">
 <meta property="og:url" content="https://toska49.github.io/Scrim-Finder-Website/"><meta property="og:image" content="https://toska49.github.io/Scrim-Finder-Website/banner-social.jpg">
@@ -87,7 +87,7 @@ nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 .theme{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer;color:var(--muted);font-size:12px}
 
 .hero{padding-block:22px 6px}
-.banner{display:block;width:100%;max-width:720px;aspect-ratio:1200/440;height:auto}
+.banner{display:block;width:100%;max-width:760px;aspect-ratio:8/3;height:auto}
 .hero-row{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
 .hero-row>*{min-width:0}
 .hero p{color:var(--muted);max-width:44ch;margin:8px 0 0}
@@ -163,7 +163,7 @@ footer{border-top:1px solid var(--line);padding-block:18px calc(18px + env(safe-
 .pitem select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .cta{display:inline-block;text-decoration:none;margin-top:12px}
 .bio{max-width:560px}.bio p{margin:0 0 6px}.bio .discord{margin-top:10px;padding:12px 26px;font-size:16px}
-.bannerlink{display:block;max-width:720px;cursor:pointer}
+.bannerlink{display:block;max-width:760px;cursor:pointer}
 .hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
 .menu-btn{width:42px;height:38px;display:grid;align-content:center;justify-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:0}
 .menu-btn span{display:block;width:20px;height:2px;background:var(--fg);border-radius:2px}
@@ -258,7 +258,7 @@ nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 </style>
 </head><body>
 <header class="bar"><div class="wrap">
-  <a class="logo" href="#home"><img class="logoimg gold" src="sf-gold.png" alt="SF"><b>ScrimFinder</b></a>
+  <a class="logo" href="#home"><img class="logoimg gold" id="siteLogo" src="logo-blue.png" alt="SF"><b>ScrimFinder</b></a>
   <div class="hdr-right">
     <button class="theme" id="authBtn" type="button">Sign in</button>
     <a class="theme mechip" id="meChip" href="#profiles" hidden></a>
@@ -999,9 +999,9 @@ const claude={
   }
   function lfsHtml(){
     var mine=myListing();
-    if(!mine)return '<div class="empty">Press <b>Find</b> and fill in your details to see other teams looking for a scrim.</div>';
     var others=ui.lfs.filter(function(l){return l.uid!==ui.myId});
-    return '<div class="panel"><h3>Your listing</h3>'+teamLine(mine)+'<div class="meta">Times are Paris time</div><div class="acts"><button class="btn danger sm" data-act="rmlist" type="button">Remove listing</button></div></div>'+
+    return (mine?'<div class="panel"><h3>Your listing</h3>'+teamLine(mine)+'<div class="meta">Times are Paris time</div><div class="acts"><button class="btn danger sm" data-act="rmlist" type="button">Remove listing</button></div></div>'
+      :'<p class="note">You can see every team that is looking for a scrim. Press <b>Match</b> on one: you will be asked for your team details once, then the request is sent.</p>')+
       '<h3 style="margin:18px 0 10px">Teams looking for a scrim ('+others.length+')</h3>'+
       (others.length?'<div class="grid">'+others.map(function(l){
         var busy=ui.matches.some(function(m){return (m.status==="pending"||m.status==="accepted")&&((m.fromUid===ui.myId&&m.toUid===l.uid)||(m.fromUid===l.uid&&m.toUid===ui.myId))});
@@ -1138,7 +1138,8 @@ const claude={
     rmlist:async function(){try{var db=await dbp();await db.collection("lfs").doc(ui.myId).delete();toast("Listing removed")}catch(e){toast("Could not remove",true)}},
     match:async function(id,b){
       var mine=myListing(),l=ui.lfs.find(function(x){return x.uid===id});
-      if(!mine||!l||l.uid===ui.myId){toast("Create your listing first",true);return}
+      if(!l||l.uid===ui.myId)return;
+      if(!mine){ui.pendingMatch=id;ui.findOpen=true;var fb=document.getElementById("findFormBox");if(fb){fb.innerHTML=findForm(null);fb.scrollIntoView({behavior:"smooth",block:"start"})}toast("Fill in your team details, the request is sent when you save.");return}
       b.disabled=true;
       try{
         var db=await dbp();
@@ -1197,7 +1198,9 @@ const claude={
       var d=new FormData(f),times=d.getAll("t"),err=document.getElementById("findErr");
       if(!times.length){err.textContent="Pick at least one time.";return}
       var rec={uid:ui.myId,nick:String(d.get("nick")).trim().slice(0,30),gameId:String(d.get("gameId")).trim().slice(0,30),tag:String(d.get("tag")).trim().toUpperCase().slice(0,5),teamName:String(d.get("teamName")).trim().slice(0,40),times:times,createdAt:Date.now()};
-      try{var db=await dbp();await db.collection("lfs").doc(ui.myId).set(rec);ui.findOpen=false;var fb=document.getElementById("findFormBox");if(fb)fb.innerHTML="";toast("You are listed. Pick a team to match with.")}
+      try{var db=await dbp();await db.collection("lfs").doc(ui.myId).set(rec);ui.findOpen=false;var fb=document.getElementById("findFormBox");if(fb)fb.innerHTML="";
+        var pm=ui.pendingMatch;ui.pendingMatch=null;
+        if(pm){ui.lfs=ui.lfs.filter(function(x){return x.uid!==ui.myId}).concat([rec]);acts.match(pm,{})}else toast("You are listed. Pick a team to match with.")}
       catch(x){err.textContent="Could not save. Sign in with Google and try again."}
     }else if(f.id==="chatForm"){e.preventDefault();sendChat(f)}
     else if(f.id==="profileForm"){
@@ -1510,9 +1513,11 @@ const claude={
   (function(){
     var bv=document.querySelector("video.banner");if(!bv)return;
     var ua=navigator.userAgent,wk=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)||(/Safari/.test(ua)&&!/Chrome|Chromium|Android|Edg|OPR/.test(ua));
-    function bkey(){var d=document.documentElement,sk=d.getAttribute("data-skin");if(sk)return sk==="gold"?"dark":sk;var t=d.getAttribute("data-theme");return t?(t==="light"?"light":"dark"):(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+    function bkey(){var d=document.documentElement,sk=d.getAttribute("data-skin");if(sk)return sk;var t=d.getAttribute("data-theme");return t?(t==="light"?"light":"blue"):(matchMedia("(prefers-color-scheme: dark)").matches?"blue":"light")}
+    var lg=document.getElementById("siteLogo");
     function setBanner(){
-      var src=wk?"banner-"+bkey()+".mp4":"banner.webm";
+      var k=bkey();if(lg){var ls="logo-"+k+".png";if(lg.getAttribute("src")!==ls)lg.setAttribute("src",ls)}
+      var src="sfb-"+k+(wk?".mp4":".webm");
       if(bv.getAttribute("data-src")===src)return;
       bv.setAttribute("data-src",src);bv.muted=true;bv.defaultMuted=true;bv.loop=true;bv.src=src;bv.load();
       var pr=bv.play();if(pr&&pr.catch)pr.catch(function(){});
