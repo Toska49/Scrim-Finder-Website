@@ -545,7 +545,7 @@ const claude={
       var recent=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)}).slice(0,10);
       return head("Scrim Register")+'<form class="panel reg" id="scrimForm"><div class="f one">'+
         '<label>Winning team tag<input name="winTag" required maxlength="5" list="tagList" placeholder="e.g. NVA" autocomplete="off"></label>'+
-        '<label>Losing team tag<input name="loseTag" required maxlength="5" list="tagList" placeholder="e.g. KZY" autocomplete="off"></label>'+
+        '<label>Losing team tag (optional)<input name="loseTag" maxlength="5" list="tagList" placeholder="e.g. KZY" autocomplete="off"></label>'+
         '<label>Score<input name="score" required maxlength="9" placeholder="e.g. 13-7" autocomplete="off"></label>'+
         '<label>Screenshot (SS)<input type="file" name="shotFile" id="shotFile" accept="image/png,image/jpeg,image/webp" required></label><img id="shotPrev" class="shot" alt="Screenshot preview" hidden></div>'+
         '<datalist id="tagList">'+tags+'</datalist>'+
@@ -553,7 +553,7 @@ const claude={
         '<p class="err" id="scrimErr" role="alert"></p>'+(ui.sentS?'<p class="ok" role="status">Scrim result sent. An admin will review it soon.</p>':'')+
         '<button class="btn" type="submit" id="scrimBtn">Submit result</button></form>'+
         head("Recent scrims")+(recent.length?'<div class="pend">'+recent.map(function(x){
-          return '<div class="res"><span><b class="w">'+esc(x.winTag)+'</b> beat <b class="l">'+esc(x.loseTag)+'</b> · '+esc(x.score)+'</span><span class="meta">'+fmtDate(x.date)+(x.ssId?' · <a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer">Screenshot</a>':'')+'</span></div>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>');
+          return '<div class="res"><span><b class="w">'+esc(x.winTag)+'</b> beat <b class="l">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'</span><span class="meta">'+fmtDate(x.date)+(x.ssId?' · <a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer">Screenshot</a>':'')+'</span></div>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>');
     },
     "blacklist":function(){
       var list=state.blacklist.filter(banActive).sort(function(a,b){return (b.addedAt||0)-(a.addedAt||0)});
@@ -581,8 +581,8 @@ const claude={
       var list=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)});
       return head("Scrim Results")+(list.length?'<div class="grid">'+list.map(function(x){
         var shot=x.ssId?'<a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer"><img class="resimg" src="'+esc(logoUrl(x.ssId))+'" alt="Scrim screenshot" loading="lazy"></a>':'';
-        return '<article class="card">'+shot+'<div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag)+'</b> · '+esc(x.score)+'</div>'+
-          '<div class="rec"><span class="pts up">'+esc(x.winTag)+' +'+(+x.winDelta||0)+'</span><span class="pts down">'+esc(x.loseTag)+' &minus;'+(+x.loseDelta||0)+'</span></div><div class="meta">'+fmtDate(x.date)+'</div></article>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
+        return '<article class="card">'+shot+'<div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'</div>'+
+          '<div class="rec"><span class="pts up">'+esc(x.winTag)+' +'+(+x.winDelta||0)+'</span>'+(x.loserId?'<span class="pts down">'+esc(x.loseTag)+' &minus;'+(+x.loseDelta||0)+'</span>':'')+'</div><div class="meta">'+fmtDate(x.date)+'</div></article>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
         '<p class="note">Results appear here after an admin approves the screenshot. <a href="#scrim">Register a scrim</a>.</p>';
     },
     "rankings":function(){
@@ -656,7 +656,7 @@ const claude={
     if(!ui.pendingS.length)return '<div class="empty">No pending scrims.</div>';
     return '<div class="pend">'+ui.pendingS.map(function(r){
       var w=findTeamByTag(r.winTag),l=findTeamByTag(r.loseTag);
-      var warn=!w||!l?'<div class="err">'+(!w?'Unknown winner tag. ':'')+(!l?'Unknown loser tag.':'')+'</div>':(w.id===l.id?'<div class="err">Same team on both sides.</div>':'');
+      var warn=!w?'<div class="err">Unknown winner tag.</div>':(l&&w.id===l.id?'<div class="err">Same team on both sides.</div>':(!l?'<div class="meta">Loser not registered: only the winner gets points.</div>':''));
       return '<div class="pitem"><div><b>'+esc(r.winTag)+'</b> beat <b>'+esc(r.loseTag)+'</b> · '+esc(r.score)+warn+'</div>'+
         (validShot(r.ss)?'<img class="shot" data-shot src="'+r.ss+'" alt="Screenshot">':'')+
         '<div class="acts"><button class="btn sm" data-sok="'+esc(r.id)+'" type="button">Approve</button><button class="btn danger sm" data-sno="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
@@ -664,7 +664,7 @@ const claude={
   function approvedScrimsPanel(){
     var l=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)});
     return '<div class="panel"><h3>Approved scrims ('+l.length+')</h3>'+(l.length?'<div class="pend">'+l.map(function(x){
-      return '<div class="pitem"><div><b>'+esc(x.winTag)+'</b> beat <b>'+esc(x.loseTag)+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+' · +'+(+x.winDelta||0)+' / &minus;'+(+x.loseDelta||0)+'</div></div><div class="acts"><button class="btn danger sm" data-srm="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>':'<div class="empty">No approved scrims.</div>')+
+      return '<div class="pitem"><div><b>'+esc(x.winTag)+'</b> beat <b>'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+' · +'+(+x.winDelta||0)+' / &minus;'+(+x.loseDelta||0)+'</div></div><div class="acts"><button class="btn danger sm" data-srm="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>':'<div class="empty">No approved scrims.</div>')+
       '<p class="note">Deleting a result also takes back its win, loss and points.</p></div>';
   }
   function blacklistAdmin(){
@@ -808,16 +808,16 @@ const claude={
       var id=b.dataset.sok, r=ui.pendingS.find(function(x){return x.id===id});
       if(!r){toast("Scrim not found. Reload the page and try again.",true);return}
       var w=findTeamByTag(r.winTag),l=findTeamByTag(r.loseTag);
-      if(!w||!l){toast("Both tags must match a team on the site.",true);return}
-      if(w.id===l.id){toast("Winner and loser are the same team.",true);return}
-      var wd=WIN_POINTS,ld=Math.min(LOSS_POINTS,Math.max(0,+l.points||0));w.wins=(+w.wins||0)+1;l.losses=(+l.losses||0)+1;w.points=(+w.points||0)+wd;l.points=(+l.points||0)-ld;
-      var rec={id:uid("s"),winnerId:w.id,loserId:l.id,winTag:w.tag,loseTag:l.tag,score:String(r.score||"").slice(0,9),date:Date.now(),winDelta:wd,loseDelta:ld};
+      if(!w){toast("The winner tag must match a team on the site.",true);return}
+      if(l&&w.id===l.id){toast("Winner and loser are the same team.",true);return}
+      var wd=WIN_POINTS,ld=l?Math.min(LOSS_POINTS,Math.max(0,+l.points||0)):0;w.wins=(+w.wins||0)+1;w.points=(+w.points||0)+wd;if(l){l.losses=(+l.losses||0)+1;l.points=(+l.points||0)-ld}
+      var rec={id:uid("s"),winnerId:w.id,loserId:l?l.id:"",winTag:w.tag,loseTag:l?l.tag:String(r.loseTag||"").toUpperCase().slice(0,5),score:String(r.score||"").slice(0,9),date:Date.now(),winDelta:wd,loseDelta:ld};
       state.scrims.push(rec);
       ui.pendingS=ui.pendingS.filter(function(x){return x.id!==id});
       rerender();
       if(validShot(r.ss)){try{rec.ssId=await uploadDataImg(r.ss);rerender()}catch(e){toast("Scrim approved, but the screenshot could not be saved.",true)}}
       await save("Scrim approved");
-      closeMatchesFor(String(w.tag||"").toUpperCase(),String(l.tag||"").toUpperCase());
+      if(l)closeMatchesFor(String(w.tag||"").toUpperCase(),String(l.tag||"").toUpperCase());
       try{await removeSub("scrimSubmissions",id)}catch(e){toast("Scrim approved, but the request could not be removed from the inbox.",true)}
     })});
     box.querySelectorAll("[data-sno]").forEach(function(b){b.addEventListener("click",async function(){
@@ -1249,8 +1249,8 @@ const claude={
       sf.addEventListener("submit",async function(e){e.preventDefault();
         var f=new FormData(sf),err=document.getElementById("scrimErr"),btn=document.getElementById("scrimBtn");
         var rec={winTag:String(f.get("winTag")).trim().toUpperCase().slice(0,5),loseTag:String(f.get("loseTag")).trim().toUpperCase().slice(0,5),score:String(f.get("score")).trim().slice(0,9),ss:ui.shotData||"",ownerId:ui.myId||"",status:"pending",createdAt:Date.now()};
-        if(!rec.winTag||!rec.loseTag||!rec.score){err.textContent="Fill in all fields.";return}
-        if(rec.winTag===rec.loseTag){err.textContent="Winner and loser must be different teams.";return}
+        if(!rec.winTag||!rec.score){err.textContent="Fill in all fields.";return}
+        if(rec.loseTag&&rec.winTag===rec.loseTag){err.textContent="Winner and loser must be different teams.";return}
         if(!/^\d{1,3}\s*[-:]\s*\d{1,3}$/.test(rec.score)){err.textContent="Score must look like 13-7.";return}
         if(!rec.ss){err.textContent="Add a screenshot of the result.";return}
         if(!rec.ownerId){err.textContent="Sign in with Google to send a scrim result, then try again.";return}
