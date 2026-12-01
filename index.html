@@ -3,6 +3,7 @@
 <title>ScrimFinder | Find Scrims, Teams and Players | SF Network</title>
 <meta name="description" content="ScrimFinder by SF Network: find your next scrim, browse registered teams and players, check tier lists and rankings, and register your team.">
 <meta name="keywords" content="scrim finder, scrim, esports, Standoff 2, team tiers, player tiers, SF Network, ScrimFinder">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#071226"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ScrimFinder">
 <link rel="canonical" href="https://toska49.github.io/Scrim-Finder-Website/">
 <link rel="icon" type="image/png" href="logo-gold.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ScrimFinder">
@@ -246,6 +247,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 :root[data-theme="light"] body::before{filter:invert(1);opacity:.07}
 :root[data-skin="gold"] body::before{background:url(bg-gold.jpg) center/cover no-repeat;opacity:.22}
 .logoimg.gold{width:auto;height:34px;border:0;background:none;border-radius:0;object-fit:contain}
+.chart{width:100%;height:140px;display:block}
+.chart .ar{fill:var(--accent);opacity:.14}
+.chart .ln{fill:none;stroke:var(--accent2);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.lrow{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--accent);border-radius:10px;background:var(--surface);text-decoration:none;color:inherit}
+.lrow>div{flex:1;min-width:0}
+a.tl{color:inherit;text-decoration:none}a.tl:hover{text-decoration:underline}
 .ngrp{display:block}
 .ngrp>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-d);font-weight:900;font-style:italic;text-transform:uppercase;font-size:14px;letter-spacing:.06em;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--accent2);cursor:pointer;text-align:left}
 .ngrp>button::after{content:"+";font-size:18px;line-height:1}
@@ -333,7 +340,7 @@ const claude={
   var PLAYER_TIERS=["T1","T2","T2-High","T2-Mid","T2-Low","T3","Tierless"];
   var TEAM_TIERS=["T1","T2","T3","Tierless","Disband"];
   var WIN_POINTS=25,LOSS_POINTS=10; // winner gains WIN_POINTS, loser loses up to LOSS_POINTS (never below 0)
-  var ROUTES=[["home","Home"],["profiles","Profiles"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["register-player","Register as Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
+  var ROUTES=[["home","Home"],["recruit","Find Team / Players"],["events","Events"],["profiles","Profiles"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["register-player","Register as Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
   // Social links: fill in "url" later (https only). Empty url shows "Coming soon".
   var SOCIALS=[
     {name:"Discord",url:"https://discord.gg/C5hs5rzxHP"},
@@ -421,12 +428,12 @@ const claude={
   function teamName(id,p){var t=state.teams.find(function(x){return x.id===id});return t?t.name:((p&&p.teamText)||"No team")}
   function tierBadge(t){return '<span class="tier '+tc(t)+'">'+esc(t)+'</span>'}
   function toast(msg,bad){var b=document.getElementById("toastBox");var d=document.createElement("div");d.className="toast"+(bad?" bad":"");d.setAttribute("role","status");d.textContent=msg;b.appendChild(d);setTimeout(function(){d.remove()},3600)}
-  function route(){var h=(location.hash||"").slice(1);if(h.split("/")[0]==="profile")return "profile";return ROUTES.some(function(r){return r[0]===h})?h:"home"}
+  function route(){var h=(location.hash||"").slice(1),h0=h.split("/")[0];if(h0==="profile"||h0==="team"||h0==="report")return h0;return ROUTES.some(function(r){return r[0]===h})?h:"home"}
 
-  var GROUPS=[["Home",["home","teams","players","blacklist"]],["Tiers & Rankings",["team-tiers","player-tiers","rankings"]],["Profile",["profiles","bio"]],["Register",["register","add-player","roster","register-player"]],["Scrim",["scrim","scrim-results","scrim-finder","my-scrims"]],["Support",["support"]],["Admin",["admin"]]];
+  var GROUPS=[["Home",["home","teams","players","blacklist"]],["Tiers & Rankings",["team-tiers","player-tiers","rankings"]],["Profile",["profiles","bio"]],["Community",["recruit","events"]],["Register",["register","add-player","roster","register-player"]],["Scrim",["scrim","scrim-results","scrim-finder","my-scrims"]],["Support",["support"]],["Admin",["admin"]]];
   var navOpen={};
   function renderNav(){
-    var cur=route();if(cur==="profile")cur="profiles";
+    var cur=route();if(cur==="profile")cur="profiles";else if(cur==="team")cur="teams";else if(cur==="report")cur="home";
     var nm={};ROUTES.forEach(function(r){nm[r[0]]=r[1]});
     document.getElementById("nav").innerHTML=GROUPS.filter(function(g){return g[0]!=="Admin"||ui.unlocked}).map(function(g){
       var has=g[1].indexOf(cur)>=0,open=navOpen[g[0]]===undefined?has:navOpen[g[0]];
@@ -459,7 +466,7 @@ const claude={
   countryNames.sort();
   function flagOf(name){var c=flagMap[String(name||"").trim().toLowerCase()];return c?flagEmoji(c):""}
   function teamCard(t){
-    return '<article class="card"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?'<span class="flag">'+flagOf(t.region)+'</span> ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
+    return '<article class="card"><div class="top">'+teamMark(t)+'<div><h3><a class="tl" href="'+teamHref(t)+'">'+esc(t.name)+'</a></h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?'<span class="flag">'+flagOf(t.region)+'</span> ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Played <b>'+((+t.wins||0)+(+t.losses||0))+'</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+(t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+vTag(t)+exTag(t)+'</article>';
   }
   function playerCard(p){
@@ -473,11 +480,11 @@ const claude={
       return !q||fields(x).toLowerCase().indexOf(q)>=0;
     });
   }
-  function tierBoard(list,label,sub,tiers){
+  function tierBoard(list,label,sub,tiers,hf){
     return '<div class="tiers">'+tiers.map(function(T){
       var items=list.filter(function(x){return x.tier===T});
       return '<div class="row '+tc(T)+'"><div class="lab">'+T+'</div><div class="chips">'+
-        (items.length?items.map(function(x){return '<span class="chip">'+(x.logoId?'<img src="'+esc(logoUrl(x.logoId))+'" alt="">':'')+esc(x.name)+'<small>'+esc(sub(x))+'</small></span>'}).join(""):'<span class="none">'+label+'</span>')+
+        (items.length?items.map(function(x){var h=hf?hf(x):"";return '<'+(h?'a href="'+esc(h)+'"':'span')+' class="chip">'+(x.logoId?'<img src="'+esc(logoUrl(x.logoId))+'" alt="">':'')+esc(x.name)+'<small>'+esc(sub(x))+'</small></'+(h?'a':'span')+'>'}).join(""):'<span class="none">'+label+'</span>')+
       '</div></div>'}).join("")+'</div>';
   }
   function byTier(list,tiers){return list.slice().sort(function(a,b){return tiers.indexOf(a.tier)-tiers.indexOf(b.tier)})}
@@ -486,7 +493,7 @@ const claude={
     "home":function(){
       var tt=byTier(state.teams,TEAM_TIERS).slice(0,3), pp=byTier(state.players,PLAYER_TIERS).slice(0,3);
       return head("Top teams",'<a class="btn cta" style="margin:0" href="#register">Register Team</a>')+(tt.length?'<div class="grid">'+tt.map(teamCard).join("")+'</div>':'<div class="empty">No teams yet.</div>')+
-        '<div style="height:28px"></div>'+head("Top players")+(pp.length?'<div class="grid">'+pp.map(playerCard).join("")+'</div>':'<div class="empty">No players yet.</div>');
+        '<div style="height:28px"></div>'+head("Top players")+(pp.length?'<div class="grid">'+pp.map(playerCard).join("")+'</div>':'<div class="empty">No players yet.</div>')+homeExtraHtml();
     },
     "teams":function(){
       var l=filt(state.teams,function(t){return t.name+" "+t.tag+" "+t.region});
@@ -497,7 +504,7 @@ const claude={
       var l=filt(state.players,function(p){return p.name+" "+p.role+" "+teamName(p.team,p)});
       return head("Players",toolsHtml("Search players",PLAYER_TIERS))+(l.length?'<div class="grid">'+l.map(playerCard).join("")+'</div>':'<div class="empty">No players found.</div>');
     },
-    "team-tiers":function(){return head("Team Tiers")+tierBoard(state.teams,"No teams in this tier",function(t){return t.tag},TEAM_TIERS)},
+    "team-tiers":function(){return head("Team Tiers")+tierBoard(state.teams,"No teams in this tier",function(t){return t.tag},TEAM_TIERS,teamHref)},
     "player-tiers":function(){return head("Player Tiers")+tierBoard(state.players,"No players in this tier",function(p){return [p.role,p.gameId?"ID "+p.gameId:""].filter(Boolean).join(" · ")},PLAYER_TIERS)},
     "register":function(){
       return head("Register Team")+'<form class="panel reg" id="regForm"><div class="f one">'+
@@ -579,7 +586,7 @@ const claude={
       if(!ui.myId)return head("Scrim Finder")+'<div class="empty">Sign in with Google to look for scrims.</div>';
       var mine=myListing();
       return head("Scrim Finder",'<button class="btn" data-act="find" type="button">'+(mine?'Edit my listing':'Find')+'</button>')+
-        '<div id="findFormBox">'+(ui.findOpen?findForm(mine):'')+'</div><div id="lfsBox">'+lfsHtml()+'</div>';
+        '<div id="findFormBox">'+(ui.findOpen?findForm(mine):'')+'</div>'+lfBar()+'<div id="lfsBox">'+lfsHtml()+'</div>';
     },
     "my-scrims":function(){
       if(!ui.myId)return head("My Scrims")+'<div class="empty">Sign in with Google to see your scrim requests.</div>';
@@ -595,7 +602,7 @@ const claude={
       return head("Scrim Results")+(list.length?'<div class="grid">'+list.map(function(x){
         var shot=x.ssId?'<a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer"><img class="resimg" src="'+esc(logoUrl(x.ssId))+'" alt="Scrim screenshot" loading="lazy"></a>':'';
         return '<article class="card">'+shot+'<div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'</div>'+
-          '<div class="rec"><span class="pts up">'+esc(x.winTag)+' +'+(+x.winDelta||0)+'</span>'+(x.loserId?'<span class="pts down">'+esc(x.loseTag)+' &minus;'+(+x.loseDelta||0)+'</span>':'')+'</div><div class="meta">'+fmtDate(x.date)+'</div></article>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
+          '<div class="rec"><span class="pts up">'+esc(x.winTag)+' +'+(+x.winDelta||0)+'</span>'+(x.loserId?'<span class="pts down">'+esc(x.loseTag)+' &minus;'+(+x.loseDelta||0)+'</span>':'')+'</div><div class="meta">'+fmtDate(x.date)+'</div>'+(ui.myId?'<div class="acts"><a class="btn ghost sm" href="#report/scrim/'+encodeURIComponent(x.id)+'">Dispute result</a></div>':'')+'</article>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
         '<p class="note">Results appear here after an admin approves the screenshot. <a href="#scrim">Register a scrim</a>.</p>';
     },
     "rankings":function(){
@@ -617,13 +624,21 @@ const claude={
     "profiles":function(){
       var me=ui.myId,mine=(me&&ui.profiles.find(function(x){return x.id===me}))||{};
       return head("Profiles")+'<div id="profFormBox">'+(me?profileForm(mine):'<div class="empty">Sign in with Google to create your profile.</div>')+'</div>'+
-        '<h3 style="margin:22px 0 10px">Community</h3><div id="profBox">'+profilesHtml()+'</div>';
+        '<h3 style="margin:22px 0 10px">Community</h3><div class="tools"><input id="pq" type="search" placeholder="Search profiles" value="'+esc(ui.pq)+'" aria-label="Search profiles"></div><div id="profBox">'+profilesHtml()+'</div>';
     },
     "bio":function(){
       return head("Bio")+'<div class="panel bio"><h3>SF Network · ScrimFinder</h3>'+
         '<p>ScrimFinder helps teams find their next scrim. Join our Discord server to meet other teams, schedule scrims and get news about tier updates.</p>'+
         '<a class="btn cta discord" href="https://discord.gg/C5hs5rzxHP" target="_blank" rel="noopener noreferrer">Join our Discord</a>'+
         '</div>'+socialsHtml();
+    },
+    "team":function(){return '<div id="teamDetail">'+teamDetailHtml()+'</div>'},
+    "report":function(){return reportViewHtml()},
+    "events":function(){return head("Events")+'<div id="evBox">'+eventsHtml(0)+'</div><p class="note">Times are shown in your local time.</p>'},
+    "recruit":function(){
+      var tab=ui.recTab;
+      var tabs='<div class="tabs" role="tablist"><button type="button" class="tab'+(tab==="all"?' on':'')+'" data-rctab="all">All</button><button type="button" class="tab'+(tab==="player"?' on':'')+'" data-rctab="player">Players looking for a team</button><button type="button" class="tab'+(tab==="team"?' on':'')+'" data-rctab="team">Teams looking for players</button></div>';
+      return head("Find Team / Players")+(ui.myId?recruitForm():'<div class="empty">Sign in with Google to post a listing.</div>')+'<div style="height:18px"></div>'+tabs+'<div id="recBox">'+recruitHtml()+'</div>';
     },
     "admin":function(){return ui.unlocked?adminView():loginView()}
   };
@@ -698,7 +713,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+adminProfilesPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -721,15 +736,16 @@ const claude={
   function snapMap(c){var m={};state[c].forEach(function(x){m[x.id]=JSON.stringify(x)});return m}
   async function save(msg){
     try{
-      var db=await claude.use("db"),jobs=[];
+      var db=await claude.use("db"),jobs=[],names=[];
       COLLS.forEach(function(c){
         var cur=snapMap(c);
-        Object.keys(cur).forEach(function(id){if(lastSaved[c][id]!==cur[id])jobs.push(db.collection(c).doc(id).set(JSON.parse(cur[id])))});
-        Object.keys(lastSaved[c]).forEach(function(id){if(!(id in cur))jobs.push(db.collection(c).doc(id).delete())});
+        Object.keys(cur).forEach(function(id){if(lastSaved[c][id]!==cur[id]){var o=JSON.parse(cur[id]);names.push(o.name||o.winTag||id);jobs.push(db.collection(c).doc(id).set(o))}});
+        Object.keys(lastSaved[c]).forEach(function(id){if(!(id in cur)){try{var o2=JSON.parse(lastSaved[c][id]);names.push(o2.name||o2.winTag||id)}catch(e){}jobs.push(db.collection(c).doc(id).delete())}});
       });
       await Promise.all(jobs);
       COLLS.forEach(function(c){lastSaved[c]=snapMap(c)});
       toast(msg||"Saved");
+      if(ui.unlocked&&msg&&names.length)logAct(msg+": "+names.slice(0,4).join(", ")+(names.length>4?" +"+(names.length-4):""));
     }catch(e){
       toast(e&&e.code==="permission-denied"?"Only admins can change this.":"Could not save. Try again.",true);
       COLLS.forEach(function(c){state[c]=Object.keys(lastSaved[c]).map(function(id){return JSON.parse(lastSaved[c][id])})});
@@ -867,7 +883,7 @@ const claude={
     if(r!=="admin"||!ui.unlocked)stopInbox();
     if(!document.getElementById("chatBox")&&logUnsub){logUnsub();logUnsub=null}
     app.innerHTML=ui.loaded?views[r]():'<div class="empty">Loading…</div>';
-    bind(r);
+    bind(r);bindNew(r);
     liveAfterRender(r);
     if(r==="admin"&&ui.unlocked){if(!ui.unsub&&!ui.unsubP&&!ui.unsubS&&ui.pendingState==="idle")startInbox();else{paintPending();paintPendingPlayers();paintPendingScrims()}}
   }
@@ -885,7 +901,7 @@ const claude={
   var liveUnsubs=[];
   function stopLive(){
     liveUnsubs.forEach(function(u){try{u()}catch(e){}});liveUnsubs=[];liveStarted=false;notifSeen=null;
-    ui.lfs=[];ui.matches=[];ui.notifs=[];ui.tickets=[];
+    ui.lfs=[];ui.matches=[];ui.notifs=[];ui.tickets=[];ui.reports=[];ui.adminlog=[];
     if(logUnsub){logUnsub();logUnsub=null}
   }
   async function startLive(){
@@ -898,6 +914,8 @@ const claude={
       if(ui.unlocked){
         liveUnsubs.push(db.collection("matches").onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
         liveUnsubs.push(db.collection("tickets").onSnapshot(function(s){ui.tickets=readSnap(s);livePaint()},noop));
+        liveUnsubs.push(db.collection("reports").onSnapshot(function(s){ui.reports=readSnap(s);var a=document.getElementById("adminRep");if(a){a.innerHTML=reportsHtml();var h=a.parentNode.querySelector("h3");if(h)h.textContent="Reports ("+ui.reports.filter(function(r){return r.status!=="done"}).length+" open)"}},noop));
+        liveUnsubs.push(db.collection("adminlog").onSnapshot(function(s){ui.adminlog=readSnap(s);var a=document.getElementById("adminLog");if(a)a.innerHTML=adminLogHtml()},noop));
       }else{
         liveUnsubs.push(db.collection("matches").where("fromUid","==",me).onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
         liveUnsubs.push(db.collection("matches").where("toUid","==",me).onSnapshot(function(s){mB=readSnap(s);mergeM()},noop));
@@ -905,7 +923,7 @@ const claude={
       }
       liveUnsubs.push(db.collection("notifs").where("toUid","==",me).onSnapshot(function(s){
         var l=readSnap(s);
-        if(notifSeen){l.forEach(function(n){if(!notifSeen[n.id]&&!n.read)toast(n.text)})}
+        if(notifSeen){l.forEach(function(n){if(!notifSeen[n.id]&&!n.read){toast(n.text);bn(n.text)}})}
         notifSeen={};l.forEach(function(n){notifSeen[n.id]=1});
         ui.notifs=l;livePaint();
       },noop));
@@ -931,8 +949,9 @@ const claude={
       '<div class="acts"><button class="btn" type="submit">Save profile</button>'+(m.id?'<button class="btn danger" data-act="profdel" type="button">Delete my profile</button>':'')+'</div></form>';
   }
   function profilesHtml(){
-    var l=ui.profiles.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""))});
-    if(!l.length)return '<div class="empty">No profiles yet.</div>';
+    var pqq=String(ui.pq||'').trim().toLowerCase();
+    var l=ui.profiles.filter(function(x){return !pqq||(String(x.name||'')+' '+String(x.bio||'')).toLowerCase().indexOf(pqq)>=0}).sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""))});
+    if(!l.length)return '<div class="empty">No profiles found.</div>';
     return '<div class="grid">'+l.map(function(x){
       var photo=/^https:\/\//.test(x.photo||"")?'<img class="avatar" src="'+esc(x.photo)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'<div class="tagbox">'+esc((x.name||"?").slice(0,2).toUpperCase())+'</div>';
       var chips=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="chip" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
@@ -955,7 +974,7 @@ const claude={
     var links=LINKS.map(function(k){var u=cleanLink(k[2],(x.links||{})[k[0]]);return u?'<a class="btn ghost" style="margin:0" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+k[1]+'</a>':''}).join("");
     var teams=state.teams.filter(function(t){return t.ownerId===id});
     return '<article class="panel"><div class="top">'+photo+'<div><h3>'+esc(x.name||"Player")+'</h3></div></div>'+(x.bio?'<div class="bio">'+esc(x.bio)+'</div>':'')+
-      (links?'<div class="acts" style="flex-wrap:wrap;gap:8px">'+links+'</div>':'<p class="note">No links added.</p>')+(id===ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn sm" href="#profiles">Edit profile</a></div>':'')+
+      (links?'<div class="acts" style="flex-wrap:wrap;gap:8px">'+links+'</div>':'<p class="note">No links added.</p>')+(id===ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn sm" href="#profiles">Edit profile</a></div>':(ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn ghost sm" href="#report/profile/'+encodeURIComponent(id)+'">Report this profile</a></div>':''))+
       (teams.length?'<h3 style="margin:18px 0 8px">Teams</h3><div class="pend">'+teams.map(function(t){return '<div class="pitem"><div><b>'+esc(t.name)+'</b> <span class="meta">['+esc(t.tag)+']</span></div>'+tierBadge(t.tier)+'</div>'}).join("")+'</div>':'')+'</article>';
   }
   function renderMe(){
@@ -979,7 +998,7 @@ const claude={
         if(fb&&me2&&!fb.contains(document.activeElement))fb.innerHTML=profileForm(ui.profiles.find(function(x){return x.id===me2})||{})}},function(){profSub=null})}catch(e){profSub=null}
   }
   function liveAfterRender(r){
-    if(r==="profiles"||r==="profile"||(r==="admin"&&ui.unlocked))startProfiles();
+    startPub();if(r==="profiles"||r==="profile"||r==="report"||(r==="admin"&&ui.unlocked))startProfiles();
     startLive();
     if(!ui.myId)return;
     if(r==="my-scrims"){markRead()}
@@ -999,13 +1018,13 @@ const claude={
   }
   function lfsHtml(){
     var mine=myListing();
-    var others=ui.lfs.filter(function(l){return l.uid!==ui.myId});
+    var allO=ui.lfs.filter(function(l){return l.uid!==ui.myId}),others=lfFilter(allO);
     return (mine?'<div class="panel"><h3>Your listing</h3>'+teamLine(mine)+'<div class="meta">Times are Paris time</div><div class="acts"><button class="btn danger sm" data-act="rmlist" type="button">Remove listing</button></div></div>'
       :'<p class="note">You can see every team that is looking for a scrim. Press <b>Match</b> on one: you will be asked for your team details once, then the request is sent.</p>')+
       '<h3 style="margin:18px 0 10px">Teams looking for a scrim ('+others.length+')</h3>'+
       (others.length?'<div class="grid">'+others.map(function(l){
         var busy=ui.matches.some(function(m){return (m.status==="pending"||m.status==="accepted")&&((m.fromUid===ui.myId&&m.toUid===l.uid)||(m.fromUid===l.uid&&m.toUid===ui.myId))});
-        return '<article class="card">'+teamLine(l)+'<div class="meta">Paris time</div><button class="btn" data-act="match" data-id="'+esc(l.uid)+'" type="button"'+(busy?' disabled':'')+'>'+(busy?'Requested':'Match')+'</button></article>'}).join("")+'</div>':'<div class="empty">No other teams are searching right now.</div>');
+        var tm=teamByTag(l.tag);return '<article class="card">'+teamLine(l)+'<div class="meta">'+(tm?tierBadge(tm.tier)+' <a href="'+teamHref(tm)+'">Team page</a> · ':'')+'Paris time</div><button class="btn" data-act="match" data-id="'+esc(l.uid)+'" type="button"'+(busy?' disabled':'')+'>'+(busy?'Requested':'Match')+'</button></article>'}).join("")+'</div>':'<div class="empty">No other teams are searching right now.</div>');
   }
   function findForm(m){
     m=m||{};
@@ -1019,7 +1038,7 @@ const claude={
     var out=M.filter(function(m){return m.fromUid===me&&(m.status==="pending"||m.status==="rejected")}).sort(byNew);
     var act=M.filter(function(m){return (m.fromUid===me||m.toUid===me)&&(m.status==="accepted"||m.status==="closed")}).sort(byNew);
     var nt=ui.notifs.slice().sort(byNew).slice(0,6);
-    var h='<div class="panel"><h3>Notifications</h3>'+(nt.length?'<div class="pend">'+nt.map(function(n){return '<div class="pitem"><div>'+esc(n.text)+'<div class="meta">'+fmtDate(n.createdAt)+'</div></div></div>'}).join("")+'</div>':'<div class="empty">No notifications.</div>')+'</div>';
+    var h=alertPanel()+'<div class="panel"><h3>Notifications</h3>'+(nt.length?'<div class="pend">'+nt.map(function(n){return '<div class="pitem"><div>'+esc(n.text)+'<div class="meta">'+fmtDate(n.createdAt)+'</div></div></div>'}).join("")+'</div>':'<div class="empty">No notifications.</div>')+'</div>';
     h+='<div class="panel"><h3>Scrim requests for you ('+inc.length+')</h3>'+(inc.length?'<div class="pend">'+inc.map(function(m){return '<div class="pitem"><div>'+teamLine(m.from)+'<div class="meta">wants to scrim with you · Paris time</div></div><div class="acts"><button class="btn sm" data-act="accept" data-id="'+esc(m.id)+'" type="button">Accept</button><button class="btn danger sm" data-act="reject" data-id="'+esc(m.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>':'<div class="empty">No pending requests.</div>')+'</div>';
     h+='<div class="panel"><h3>Requests you sent</h3>'+(out.length?'<div class="pend">'+out.map(function(m){return '<div class="pitem"><div>'+teamLine(m.to)+'<div class="meta">'+(m.status==="rejected"?'Rejected':'Waiting for an answer')+'</div></div>'+(m.status==="rejected"?'<div class="acts"><button class="btn ghost sm" data-act="mdismiss" data-id="'+esc(m.id)+'" type="button">Dismiss</button></div>':'')+'</div>'}).join("")+'</div>':'<div class="empty">Nothing sent.</div>')+'</div>';
     h+='<div class="panel"><h3>Matched scrims</h3>'+(act.length?'<div class="pend">'+act.map(function(m){var o=m.fromUid===me?m.to:m.from;return '<div class="pitem"><div>'+teamLine(o)+'<div class="meta">'+(m.status==="closed"?'Closed - scrim registered':'Match found')+'</div></div><div class="acts"><button class="btn sm" data-act="chatopen" data-id="'+esc(m.id)+'" type="button">Open chat</button></div></div>'}).join("")+'</div>':'<div class="empty">No matched scrims yet.</div>')+'</div>';
@@ -1121,7 +1140,7 @@ const claude={
   var acts={
     profrm:async function(id,b){
       if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent="Delete"},4000);return}
-      try{var db=await dbp();await db.collection("profiles").doc(id).delete();toast("Profile deleted")}catch(e){toast("Could not delete the profile",true)}
+      try{var db=await dbp();await db.collection("profiles").doc(id).delete();toast("Profile deleted");logAct("Profile deleted ("+String(id).slice(0,8)+")")}catch(e){toast("Could not delete the profile",true)}
     },
     profdel:async function(){try{var db=await dbp();await db.collection("profiles").doc(ui.myId).delete();toast("Profile deleted");rerender()}catch(e){toast("Could not delete",true)}},
     signin:function(){claude.signIn().catch(function(){toast("Sign-in failed. Allow pop-ups and try again.",true)})},
@@ -1167,7 +1186,7 @@ const claude={
         await Promise.all(ms.docs.map(function(d){return db.collection("msgs").doc(d.id).delete()}));
         await db.collection("matches").doc(id).delete();
         if(ui.chatRef&&ui.chatRef.kind==="match"&&ui.chatRef.id===id)acts.closechat();
-        toast("Chat deleted for both teams");
+        toast("Chat deleted for both teams");logAct("Scrim chat deleted");
       }catch(e){toast("Could not delete the chat",true);b.disabled=false}
     },
     mdismiss:async function(id){try{var db=await dbp();await db.collection("matches").doc(id).delete()}catch(e){toast("Could not dismiss",true)}},
@@ -1184,12 +1203,189 @@ const claude={
         await Promise.all(ms.docs.map(function(d){return db.collection("tmsgs").doc(d.id).delete()}));
         await db.collection("tickets").doc(id).delete();
         if(ui.chatRef&&ui.chatRef.kind==="ticket"&&ui.chatRef.id===id)acts.closechat();
-        toast("Ticket deleted");
+        toast("Ticket deleted");logAct("Support ticket deleted");
       }catch(e){toast("Could not delete the ticket",true);b.disabled=false}
     },
     tkclose:function(id,b){upd("tickets",id,{status:b.dataset.st,lastAt:Date.now()},"Could not update ticket")},
     closechat:function(){if(logUnsub){logUnsub();logUnsub=null}ui.chatRef=null;var b=document.getElementById("chatBox");if(b)b.innerHTML=""}
   };
+  // ===== v2 modules: team page, events, recruit, reports, admin log
+  ui.events=[];ui.recruits=[];ui.reports=[];ui.adminlog=[];ui.lf={q:"",tier:"",time:""};ui.pq="";ui.recTab="all";ui.sentRep=false;ui.sentRec=false;
+  function teamById(id){return state.teams.find(function(t){return t.id===id})}
+  function teamByTag(tag){var g=String(tag||"").trim().toLowerCase();return g?state.teams.find(function(t){return String(t.tag||"").toLowerCase()===g}):null}
+  function teamHref(t){return "#team/"+encodeURIComponent(t.id)}
+  function scrimsOf(id){return state.scrims.filter(function(x){return x.winnerId===id||x.loserId===id}).sort(function(a,b){return (a.date||0)-(b.date||0)})}
+  function httpsOnly(u){u=String(u||"").trim();return /^https:\/\/[^\s]+$/i.test(u)?u.slice(0,300):""}
+  function fmtWhen(ts){try{return new Date(ts).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}catch(e){return ""}}
+  function spark(vals){
+    if(vals.length<2)return '<p class="note">Not enough approved scrims for a chart yet.</p>';
+    var W=300,H=100,P=6,mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mx===mn){mx+=1;mn-=1}
+    var pts=vals.map(function(v,i){return [P+i*(W-2*P)/(vals.length-1),H-P-(v-mn)*(H-2*P)/(mx-mn)]});
+    var d=pts.map(function(p,i){return (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}).join(" ");
+    return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Points over time"><path class="ar" d="'+d+" L"+pts[pts.length-1][0].toFixed(1)+" "+H+" L"+pts[0][0].toFixed(1)+" "+H+'Z"/><path class="ln" d="'+d+'"/></svg>';
+  }
+  function resultRow(x,forId){
+    var won=forId?x.winnerId===forId:null;
+    return '<div class="pitem"><div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+'</div></div>'+(won===null?'':'<span class="pts '+(won?'up':'down')+'">'+(won?"+"+(+x.winDelta||0):"&minus;"+(+x.loseDelta||0))+'</span>')+'</div>';
+  }
+  function weeklyTeam(){
+    var cut=Date.now()-7*864e5,m={};
+    state.scrims.forEach(function(x){if((x.date||0)<cut)return;if(x.winnerId)m[x.winnerId]=(m[x.winnerId]||0)+(+x.winDelta||0);if(x.loserId)m[x.loserId]=(m[x.loserId]||0)-(+x.loseDelta||0)});
+    var best=null;Object.keys(m).forEach(function(k){if(teamById(k)&&(!best||m[k]>best[1]))best=[k,m[k]]});
+    return best&&best[1]>0?{t:teamById(best[0]),pts:best[1]}:null;
+  }
+  function teamDetailHtml(){
+    var id=decodeURIComponent((location.hash||"").slice(1).split("/")[1]||""),t=teamById(id);
+    if(!t)return head("Team",'<a class="btn ghost sm" href="#teams">&larr; All teams</a>')+'<div class="empty">Team not found.</div>';
+    var pl=state.players.filter(function(p){return p.team===id}).sort(function(a,b){return (a.sub?1:0)-(b.sub?1:0)});
+    var sc=scrimsOf(id),sum=0;
+    sc.forEach(function(x){sum+=x.winnerId===id?(+x.winDelta||0):-(+x.loseDelta||0)});
+    var cur=(+t.points||0)-sum,series=[cur];
+    sc.forEach(function(x){cur+=x.winnerId===id?(+x.winDelta||0):-(+x.loseDelta||0);series.push(cur)});
+    var played=(+t.wins||0)+(+t.losses||0),wr=played?Math.round((+t.wins||0)*100/played):0;
+    return head(esc(t.name),'<a class="btn ghost sm" href="#teams">&larr; All teams</a>')+
+      '<article class="panel"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?'<span class="flag">'+flagOf(t.region)+'</span> ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
+      '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Win rate <b>'+wr+'%</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+
+      (t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+vTag(t)+
+      (ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn ghost sm" href="#report/team/'+encodeURIComponent(id)+'">Report this team</a></div>':'')+'</article>'+
+      '<div class="panel"><h3>Points trend</h3>'+spark(series)+'<p class="note">Built from approved scrim results.</p></div>'+
+      '<div class="panel"><h3>Roster ('+pl.length+')</h3>'+(pl.length?'<div class="pend">'+pl.map(function(p){return '<div class="pitem"><div><b>'+esc(p.name)+'</b>'+(p.sub?' <span class="meta">Substitute</span>':'')+'<div class="meta">'+(p.role?esc(p.role):'')+(p.gameId?' · ID '+esc(p.gameId):'')+'</div></div>'+tierBadge(p.tier)+'</div>'}).join("")+'</div>':'<div class="empty">No players on this team yet.</div>')+'</div>'+
+      '<div class="panel"><h3>Recent scrims</h3>'+(sc.length?'<div class="pend">'+sc.slice().reverse().slice(0,8).map(function(x){return resultRow(x,id)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+'</div>';
+  }
+  function homeExtraHtml(){
+    var w=weeklyTeam(),last=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)}).slice(0,5);
+    return '<div style="height:28px"></div>'+head("Team of the week")+(w?'<a class="lrow" href="'+teamHref(w.t)+'">'+teamMark(w.t)+'<div><b>'+esc(w.t.name)+'</b> <span class="meta">['+esc(w.t.tag)+']</span><div class="meta">+'+w.pts+' points in the last 7 days</div></div>'+tierBadge(w.t.tier)+'</a>':'<div class="empty">No scrims approved in the last 7 days.</div>')+
+      '<div style="height:28px"></div>'+head("Latest results",'<a class="btn ghost sm" href="#scrim-results">All results</a>')+(last.length?'<div class="pend">'+last.map(function(x){return resultRow(x)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
+      '<div style="height:28px"></div>'+head("Upcoming events",'<a class="btn ghost sm" href="#events">All events</a>')+'<div id="homeEvBox">'+eventsHtml(3)+'</div>';
+  }
+  function upcomingEvents(){var cut=Date.now()-3*36e5;return ui.events.filter(function(e){return (e.at||0)>=cut}).sort(function(a,b){return a.at-b.at})}
+  function eventsHtml(limit,adm){
+    var l=upcomingEvents();if(limit)l=l.slice(0,limit);
+    if(!l.length)return '<div class="empty">No upcoming events.</div>';
+    return '<div class="pend">'+l.map(function(e){var u=httpsOnly(e.link);
+      return '<div class="pitem"><div><b>'+esc(e.title)+'</b><div class="meta">'+esc(fmtWhen(e.at))+' (your local time)</div>'+(e.desc?'<div class="bio">'+esc(e.desc)+'</div>':'')+'</div><div class="acts">'+(u?'<a class="btn sm" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">Open</a>':'')+(adm?'<button class="btn danger sm" data-act="evdel" data-id="'+esc(e.id)+'" type="button">Delete</button>':'')+'</div></div>'}).join("")+'</div>';
+  }
+  function eventsAdminPanel(){
+    return '<div class="panel"><h3>Events</h3><form id="evForm" class="f"><label>Title<input name="title" required maxlength="60"></label><label>Date and time<input name="when" type="datetime-local" required></label><label>Link (https, optional)<input name="link" maxlength="300" inputmode="url" placeholder="https://"></label><label>Details (optional)<input name="desc" maxlength="200"></label><button class="btn" type="submit">Add event</button></form><div id="adminEv" style="margin-top:12px">'+eventsHtml(0,true)+'</div></div>';
+  }
+  function recruitHtml(){
+    var tab=ui.recTab,l=ui.recruits.slice().sort(byNew).filter(function(r){return tab==="all"||r.kind===tab});
+    if(!l.length)return '<div class="empty">No posts yet. Be the first!</div>';
+    return '<div class="grid">'+l.map(function(r){
+      var mine=r.uid===ui.myId,t=r.kind==="team";
+      return '<article class="card"><div class="top"><div class="tagbox">'+(t?'LFP':'LFT')+'</div><div><h3>'+esc(r.nick)+'</h3><div class="meta">'+(t?'Team looking for players':'Player looking for a team')+'</div></div><div style="margin-left:auto">'+(r.tier?tierBadge(r.tier):'')+'</div></div>'+
+        '<div class="meta">'+(r.team?'Team: <b>'+esc(r.team)+'</b> · ':'')+'Role: <b>'+esc(r.role||"Any")+'</b></div>'+(r.note?'<div class="bio">'+esc(r.note)+'</div>':'')+'<div class="meta">Contact: <b>'+esc(r.contact)+'</b></div><div class="meta">'+fmtDate(r.createdAt)+'</div>'+
+        ((mine||ui.unlocked)?'<div class="acts"><button class="btn danger sm" data-act="recdel" data-id="'+esc(r.id)+'" type="button">Delete</button></div>':'')+'</article>'}).join("")+'</div>';
+  }
+  function recruitForm(){
+    var mp=ui.profiles.find(function(x){return x.id===ui.myId});
+    return '<form class="panel reg" id="recForm"><h3>Post a listing</h3><div class="f one">'+
+      '<label>I am<select name="kind"><option value="player">A player looking for a team</option><option value="team">A team looking for players</option></select></label>'+
+      '<label>Nick<input name="nick" required maxlength="30" value="'+esc((mp&&mp.name)||ui.dname||"")+'"></label>'+
+      '<label>Team tag or name (optional)<input name="team" maxlength="40"></label>'+
+      '<label>Role<input name="role" maxlength="30" placeholder="e.g. Entry, IGL, Sniper"></label>'+
+      '<label>Tier<select name="tier"><option value="">Any</option>'+PLAYER_TIERS.map(function(t){return '<option>'+t+'</option>'}).join("")+'</select></label>'+
+      '<label>Contact (Discord username)<input name="contact" required maxlength="40"></label>'+
+      '<label>Note<textarea name="note" maxlength="200" rows="2"></textarea></label></div>'+
+      '<p class="note">You can have one listing of each kind. Posting again replaces it.</p><p class="err" id="recErr" role="alert"></p>'+(ui.sentRec?'<p class="ok" role="status">Posted.</p>':'')+'<button class="btn" type="submit">Post</button></form>';
+  }
+  function reportTarget(){
+    var p=(location.hash||"").slice(1).split("/"),type=p[1]||"",id=decodeURIComponent(p[2]||""),label="";
+    if(type==="team"){var t=teamById(id);label=t?t.name+" ["+t.tag+"]":""}
+    else if(type==="profile"){var x=ui.profiles.find(function(q){return q.id===id});label=x?x.name:"Profile "+id.slice(0,8)}
+    else if(type==="scrim"){var s=state.scrims.find(function(q){return q.id===id});label=s?"["+s.winTag+"] beat ["+(s.loseTag||"?")+"] "+s.score:""}
+    return {type:type,id:id,label:label};
+  }
+  function reportViewHtml(){
+    var T=reportTarget();
+    if(!ui.myId)return head("Report")+'<div class="empty">Sign in with Google to send a report.</div>';
+    if(!T.label)return head("Report")+'<div class="empty">Nothing to report here. <a href="#home">Back home</a></div>';
+    return head(T.type==="scrim"?"Dispute a result":"Report")+'<form class="panel reg" id="reportForm" data-type="'+esc(T.type)+'" data-id="'+esc(T.id)+'" data-label="'+esc(T.label)+'"><div class="f one"><label>About<input value="'+esc(T.label)+'" readonly></label>'+
+      '<label>What is wrong?<textarea name="reason" required maxlength="500" rows="4" placeholder="Explain in a few sentences"></textarea></label></div><p class="note">Only admins can read this.</p><p class="err" id="repErr" role="alert"></p>'+(ui.sentRep?'<p class="ok" role="status">Sent. Thank you, an admin will check it.</p>':'')+'<button class="btn" type="submit">Send</button></form>';
+  }
+  function reportsPanel(){return '<div class="panel"><h3>Reports ('+ui.reports.filter(function(r){return r.status!=="done"}).length+' open)</h3><div id="adminRep">'+reportsHtml()+'</div></div>'}
+  function reportsHtml(){
+    var l=ui.reports.slice().sort(byNew);if(!l.length)return '<div class="empty">No reports.</div>';
+    return '<div class="pend">'+l.map(function(r){
+      var href=r.type==="team"?"#team/"+encodeURIComponent(r.targetId):r.type==="profile"?"#profile/"+encodeURIComponent(r.targetId):"#scrim-results";
+      return '<div class="pitem"><div><b>'+(r.type==="scrim"?"Dispute":"Report")+': <a href="'+esc(href)+'">'+esc(r.label)+'</a></b>'+(r.status==="done"?' <span class="meta">Resolved</span>':'')+'<div class="bio">'+esc(r.reason)+'</div><div class="meta">From '+esc(r.nick||"user")+' · '+fmtDate(r.createdAt)+'</div></div><div class="acts">'+(r.status==="done"?'':'<button class="btn sm" data-act="repok" data-id="'+esc(r.id)+'" type="button">Resolve</button>')+'<button class="btn danger sm" data-act="repdel" data-id="'+esc(r.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>';
+  }
+  function adminLogPanel(){return '<div class="panel"><h3>Admin log</h3><div id="adminLog">'+adminLogHtml()+'</div></div>'}
+  function adminLogHtml(){
+    var l=ui.adminlog.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).slice(0,50);if(!l.length)return '<div class="empty">No actions logged yet.</div>';
+    return '<div class="pend">'+l.map(function(x){return '<div class="pitem"><div><b>'+esc(x.admin)+'</b> '+esc(x.text)+'</div><span class="meta">'+esc(fmtWhen(x.at))+'</span></div>'}).join("")+'</div>';
+  }
+  async function logAct(text){try{if(!ui.unlocked||!ui.myId)return;var db=await dbp();await db.collection("adminlog").add({admin:ui.adminNick||"Admin",text:String(text).slice(0,200),at:Date.now()})}catch(e){}}
+  function bn(text){try{if("Notification" in window&&Notification.permission==="granted"&&document.hidden)new Notification("ScrimFinder",{body:String(text),icon:"logo-gold.png"})}catch(e){}}
+  function alertPanel(){return ("Notification" in window&&Notification.permission==="default")?'<div class="panel"><h3>Browser alerts</h3><p class="note">Get a pop-up when you receive a scrim request while this tab is in the background.</p><button class="btn sm" data-act="notifyperm" type="button">Enable alerts</button></div>':''}
+  var pubSub=false;
+  async function startPub(){
+    if(pubSub)return;pubSub=true;
+    try{var db=await dbp(),noop=function(){};
+      db.collection("events").onSnapshot(function(s){ui.events=readSnap(s);paintPub()},noop);
+      db.collection("recruits").onSnapshot(function(s){ui.recruits=readSnap(s);paintPub()},noop);
+    }catch(e){pubSub=false}
+  }
+  function paintPub(){
+    var a=document.getElementById("homeEvBox");if(a)a.innerHTML=eventsHtml(3);
+    var b=document.getElementById("evBox");if(b)b.innerHTML=eventsHtml(0);
+    var c=document.getElementById("recBox");if(c)c.innerHTML=recruitHtml();
+    var d=document.getElementById("adminEv");if(d)d.innerHTML=eventsHtml(0,true);
+  }
+  function lfFilter(l){
+    var f=ui.lf,q=f.q.trim().toLowerCase();
+    return l.filter(function(x){
+      var tm=teamByTag(x.tag),tier=tm?tm.tier:"Unregistered";
+      if(f.tier&&tier!==f.tier)return false;
+      if(f.time&&(x.times||[]).indexOf(f.time)<0)return false;
+      return !q||(String(x.tag)+" "+x.teamName+" "+x.nick).toLowerCase().indexOf(q)>=0;
+    });
+  }
+  function lfBar(){
+    return '<div class="tools" id="lfBar"><input id="lfQ" type="search" placeholder="Search tag, team or nick" value="'+esc(ui.lf.q)+'" aria-label="Search listings"><select id="lfT" aria-label="Tier"><option value="">All tiers</option>'+TEAM_TIERS.concat(["Unregistered"]).map(function(t){return '<option'+(ui.lf.tier===t?' selected':'')+'>'+t+'</option>'}).join("")+'</select><select id="lfH" aria-label="Time"><option value="">Any time</option>'+HOURS.map(function(h){return '<option'+(ui.lf.time===h?' selected':'')+'>'+h+'</option>'}).join("")+'</select></div>';
+  }
+  function bindNew(r){
+    var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
+    function pl(){var b=document.getElementById("lfsBox");if(b)b.innerHTML=lfsHtml()}
+    if(q)q.addEventListener("input",function(){ui.lf.q=q.value;pl()});
+    if(t)t.addEventListener("change",function(){ui.lf.tier=t.value;pl()});
+    if(h)h.addEventListener("change",function(){ui.lf.time=h.value;pl()});
+    var pq=document.getElementById("pq");if(pq)pq.addEventListener("input",function(){ui.pq=pq.value;var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml()});
+    app.querySelectorAll("[data-rctab]").forEach(function(b){b.addEventListener("click",function(){ui.recTab=b.dataset.rctab;rerender()})});
+  }
+  app.addEventListener("submit",async function(e){
+    var f=e.target,id=f.id;
+    if(id!=="evForm"&&id!=="recForm"&&id!=="reportForm")return;
+    e.preventDefault();
+    var d=new FormData(f);
+    try{
+      var db=await dbp();if(!db||!ui.myId){toast("Sign in first",true);return}
+      if(id==="evForm"){
+        var at=new Date(d.get("when")).getTime();if(!isFinite(at)){toast("Pick a date",true);return}
+        var lk=String(d.get("link")||"").trim(),u=httpsOnly(lk);if(lk&&!u){toast("The link must start with https://",true);return}
+        await db.collection("events").add({title:String(d.get("title")).trim().slice(0,60),at:at,link:u,desc:String(d.get("desc")||"").trim().slice(0,200),by:ui.adminNick||"Admin",createdAt:Date.now()});
+        f.reset();toast("Event added");logAct("Event added: "+String(d.get("title")).slice(0,40));
+      }else if(id==="recForm"){
+        var kind=d.get("kind")==="team"?"team":"player",er=document.getElementById("recErr");
+        var rec={uid:ui.myId,kind:kind,nick:String(d.get("nick")).trim().slice(0,30),team:String(d.get("team")||"").trim().slice(0,40),role:String(d.get("role")||"").trim().slice(0,30),tier:String(d.get("tier")||""),contact:String(d.get("contact")).trim().slice(0,40),note:String(d.get("note")||"").trim().slice(0,200),createdAt:Date.now()};
+        if(!rec.nick||!rec.contact){if(er)er.textContent="Fill in nick and contact.";return}
+        await db.collection("recruits").doc(ui.myId+"_"+kind).set(rec);ui.sentRec=true;toast("Posted");rerender();
+      }else{
+        var reason=String(d.get("reason")||"").trim().slice(0,500);if(!reason)return;
+        var mp=ui.profiles.find(function(x){return x.id===ui.myId});
+        await db.collection("reports").add({uid:ui.myId,nick:(mp&&mp.name)||ui.dname||"user",type:f.dataset.type,targetId:f.dataset.id,label:String(f.dataset.label).slice(0,120),reason:reason,status:"open",createdAt:Date.now()});
+        ui.sentRep=true;toast("Report sent");rerender();
+      }
+    }catch(x){toast(x&&x.code==="permission-denied"?"Not allowed. Make sure you are signed in.":"Could not send. Try again.",true)}
+  });
+  function arm(b,label){if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent=label},4000);return false}return true}
+  Object.assign(acts,{
+    evdel:async function(id,b){if(!arm(b,"Delete"))return;try{var db=await dbp();await db.collection("events").doc(id).delete();toast("Event deleted");logAct("Event deleted")}catch(e){toast("Could not delete",true)}},
+    recdel:async function(id,b){if(!arm(b,"Delete"))return;try{var db=await dbp();await db.collection("recruits").doc(id).delete();toast("Post deleted");if(ui.unlocked)logAct("Recruit post deleted")}catch(e){toast("Could not delete",true)}},
+    repok:async function(id){try{var db=await dbp();await db.collection("reports").doc(id).update({status:"done"});logAct("Report resolved")}catch(e){toast("Could not update",true)}},
+    repdel:async function(id,b){if(!arm(b,"Delete"))return;try{var db=await dbp();await db.collection("reports").doc(id).delete();logAct("Report deleted")}catch(e){toast("Could not delete",true)}},
+    notifyperm:function(){try{Notification.requestPermission().then(function(){rerender()})}catch(e){}}
+  });
   app.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b||!acts[b.dataset.act])return;acts[b.dataset.act](b.dataset.id,b)});
   app.addEventListener("submit",async function(e){
     var f=e.target;
@@ -1531,6 +1727,7 @@ const claude={
     document.addEventListener("visibilitychange",function(){if(!document.hidden)kick()});
     ["touchstart","click","scroll"].forEach(function(ev){document.addEventListener(ev,kick,{once:true,passive:true})});
   })();
+  try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
   claude.onAuth(applyAuth);
 })();
 </script>
