@@ -1027,7 +1027,7 @@ const claude={
   function adminChatsHtml(){
     var l=ui.matches.filter(function(m){return m.status==="accepted"||m.status==="closed"}).sort(byNew);
     if(!l.length)return '<div class="empty">No matched scrims yet.</div>';
-    return '<div class="pend">'+l.map(function(m){return '<div class="pitem"><div><b>['+esc(m.from.tag)+']</b> vs <b>['+esc(m.to.tag)+']</b><div class="meta">'+esc(m.from.nick)+' &amp; '+esc(m.to.nick)+' · '+(m.status==="closed"?'Closed':(m.agreeFrom&&m.agreeTo?'Agreed':'Open'))+'</div></div><div class="acts"><button class="btn sm" data-act="achat" data-id="'+esc(m.id)+'" type="button">View chat</button>'+(m.status==="accepted"?'<button class="btn ghost sm" data-act="aclose" data-id="'+esc(m.id)+'" type="button">Close</button>':'')+'</div></div>'}).join("")+'</div>';
+    return '<div class="pend">'+l.map(function(m){return '<div class="pitem"><div><b>['+esc(m.from.tag)+']</b> vs <b>['+esc(m.to.tag)+']</b><div class="meta">'+esc(m.from.nick)+' &amp; '+esc(m.to.nick)+' · '+(m.status==="closed"?'Closed':(m.agreeFrom&&m.agreeTo?'Agreed':'Open'))+'</div></div><div class="acts"><button class="btn sm" data-act="achat" data-id="'+esc(m.id)+'" type="button">View chat</button>'+'<button class="btn danger sm" data-act="mdel" data-id="'+esc(m.id)+'" type="button">Delete</button>'+(m.status==="accepted"?'<button class="btn ghost sm" data-act="aclose" data-id="'+esc(m.id)+'" type="button">Close</button>':'')+'</div></div>'}).join("")+'</div>';
   }
   function seedPanel(){return '<div class="panel"><h3>Starter data</h3><p class="note">Imports the teams and players from data/state.json into the database (same ids are overwritten).</p><button class="btn" data-act="seed" type="button">Import starter data</button></div>'}
   function resetPanel(){return '<div class="panel"><h3>Reset records</h3><p class="note">Sets every team\'s wins, losses, played and points to 0 and clears the Scrim Results list.</p><button class="btn danger" id="resetBtn" type="button">Reset all records</button></div>'}
@@ -1148,6 +1148,17 @@ const claude={
     reject:async function(id){
       var m=ui.matches.find(function(x){return x.id===id});if(!m||m.toUid!==ui.myId)return;
       if(await upd("matches",id,{status:"rejected"}))await note(m.fromUid,"["+m.to.tag+"] "+m.to.teamName+" did not accept your scrim request.");
+    },
+    mdel:async function(id,b){
+      if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent="Delete"},4000);return}
+      b.disabled=true;
+      try{
+        var db=await dbp(),ms=await db.collection("msgs").where("matchId","==",id).get();
+        await Promise.all(ms.docs.map(function(d){return db.collection("msgs").doc(d.id).delete()}));
+        await db.collection("matches").doc(id).delete();
+        if(ui.chatRef&&ui.chatRef.kind==="match"&&ui.chatRef.id===id)acts.closechat();
+        toast("Chat deleted for both teams");
+      }catch(e){toast("Could not delete the chat",true);b.disabled=false}
     },
     mdismiss:async function(id){try{var db=await dbp();await db.collection("matches").doc(id).delete()}catch(e){toast("Could not dismiss",true)}},
     agree:async function(id){var m=ui.matches.find(function(x){return x.id===id});if(!m)return;await upd("matches",id,m.fromUid===ui.myId?{agreeFrom:true}:{agreeTo:true})},
