@@ -121,6 +121,11 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Site settings (Discord webhook): admins only.
+    match /config/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Admin action log: admins read and append only.
     match /adminlog/{id} {
       allow read: if isAdmin();

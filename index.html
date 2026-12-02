@@ -615,10 +615,12 @@ const claude={
       var tabs='<div class="tabs" role="tablist"><button type="button" class="tab'+(tab==="teams"?' on':'')+'" data-rtab="teams">Teams</button><button type="button" class="tab'+(tab==="players"?' on':'')+'" data-rtab="players">Players</button></div>';
       function rk(i){return '<span class="rk'+(i<3?' r'+(i+1):'')+'">#'+(i+1)+'</span>'}
       if(tab==="teams"){
+        var sk=curRankSeason();if(sk!=="all")return rankSeasonHtml(tabs,sk);
+        tabs+=seasonPicker();
         var l=state.teams.filter(function(t){return t.tier!=="Disband"}).sort(function(a,b){return (+b.points||0)-(+a.points||0)||(+b.wins||0)-(+a.wins||0)||String(a.name).localeCompare(String(b.name))});
         return head("Rankings")+tabs+(l.length?'<div class="panel tablewrap"><table class="rtable"><thead><tr><th>Rank</th><th>Team</th><th>Points</th><th>Wins</th><th>Losses</th><th>Played</th><th>Tier</th></tr></thead><tbody>'+
           l.map(function(t,i){return '<tr><td>'+rk(i)+'</td><td>'+(t.logoId?'<img src="'+esc(logoUrl(t.logoId))+'" alt="">':'')+esc(t.name)+' <span class="meta">['+esc(t.tag)+']</span></td><td><b>'+(+t.points||0)+'</b></td><td>'+(+t.wins||0)+'</td><td>'+(+t.losses||0)+'</td><td>'+((+t.wins||0)+(+t.losses||0))+'</td><td>'+tierBadge(t.tier)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No teams yet.</div>')+
-          '<p class="note">Teams are ranked by points, then wins. Disbanded teams are not ranked. Approved scrims give the winner +'+WIN_POINTS+' and take up to '+LOSS_POINTS+' from the loser.</p>';
+          '<p class="note">Teams are ranked by points, then wins. Disbanded teams are not ranked. Approved scrims give the winner +'+WIN_POINTS+' and take up to '+LOSS_POINTS+' from the loser.</p>'+seasonChampionsHtml();
       }
       var pl=state.players.slice().sort(function(a,b){return PLAYER_TIERS.indexOf(a.tier)-PLAYER_TIERS.indexOf(b.tier)||(+b.kd||0)-(+a.kd||0)||String(a.name).localeCompare(String(b.name))});
       return head("Rankings")+tabs+(pl.length?'<div class="panel tablewrap"><table class="rtable"><thead><tr><th>Rank</th><th>Player</th><th>ID</th><th>Team</th><th>Tier</th><th>K/D</th></tr></thead><tbody>'+
@@ -718,7 +720,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+discordPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -778,13 +780,13 @@ const claude={
         if(ui.pendingSState==="loading"){ui.pendingSState="error";paintPendingScrims()}
       },10000);
       ui.unsub=db.collection("submissions").onSnapshot(function(snap){
-        clearTimeout(t);ui.pending=readSnap(snap);ui.pendingState="ready";paintPending();
+        clearTimeout(t);ui.pending=readSnap(snap);ui.pendingState="ready";paintPending();watchNew("t",ui.pending,function(x){return "\uD83D\uDCE5 New team registration: **"+String(x.name||"").slice(0,40)+"** ["+String(x.tag||"").slice(0,5)+"]"});
       },function(){ui.pendingState="error";paintPending()});
       ui.unsubP=db.collection("playerSubmissions").onSnapshot(function(snap){
-        clearTimeout(t);ui.pendingP=readSnap(snap);ui.pendingPState="ready";paintPendingPlayers();
+        clearTimeout(t);ui.pendingP=readSnap(snap);ui.pendingPState="ready";paintPendingPlayers();watchNew("p",ui.pendingP,function(x){return "\uD83D\uDCE5 New player request: **"+String(x.name||"").slice(0,30)+"**"});
       },function(){ui.pendingPState="error";paintPendingPlayers()});
       ui.unsubS=db.collection("scrimSubmissions").onSnapshot(function(snap){
-        clearTimeout(t);ui.pendingS=readSnap(snap);ui.pendingSState="ready";paintPendingScrims();
+        clearTimeout(t);ui.pendingS=readSnap(snap);ui.pendingSState="ready";paintPendingScrims();watchNew("s",ui.pendingS,function(x){return "\uD83D\uDCE5 New scrim result to review: **"+String(x.winTag||"")+"** beat **"+String(x.loseTag||"—")+"** "+String(x.score||"")});
       },function(){ui.pendingSState="error";paintPendingScrims()});
     }catch(e){ui.pendingState="error";ui.pendingPState="error";ui.pendingSState="error";paintPending();paintPendingPlayers();paintPendingScrims()}
   }
@@ -792,7 +794,7 @@ const claude={
     if(ui.unsub){ui.unsub();ui.unsub=null}
     if(ui.unsubP){ui.unsubP();ui.unsubP=null}
     if(ui.unsubS){ui.unsubS();ui.unsubS=null}
-    ui.pending=[];ui.pendingP=[];ui.pendingS=[];ui.pendingState="idle";ui.pendingPState="idle";ui.pendingSState="idle";
+    ui.seen={};ui.pending=[];ui.pendingP=[];ui.pendingS=[];ui.pendingState="idle";ui.pendingPState="idle";ui.pendingSState="idle";
   }
   function paintPending(){
     var box=document.getElementById("pendingBox");if(!box)return;
@@ -808,6 +810,7 @@ const claude={
       rerender();
       if(validPng(r.logo)){try{nt.logoId=await uploadDataPng(r.logo);rerender()}catch(e){toast("Team verified, but the logo could not be saved.",true)}}
       await save("Team verified");
+      discord("\uD83C\uDD95 Team verified: **"+nt.name+"** ["+nt.tag+"] · "+nt.tier);
       try{await removeSub("submissions",id)}catch(e){toast("Team verified, but the registration could not be removed from the inbox.",true)}
     })});
     box.querySelectorAll("[data-reject]").forEach(function(b){b.addEventListener("click",async function(){
@@ -827,6 +830,7 @@ const claude={
       ui.pendingP=ui.pendingP.filter(function(x){return x.id!==id});
       rerender();
       await save("Player verified");
+      discord("\uD83C\uDD95 Player verified: **"+String(r.name||"").slice(0,30)+"** · "+tier);
       try{await removeSub("playerSubmissions",id)}catch(e){toast("Player verified, but the request could not be removed from the inbox.",true)}
     })});
     box.querySelectorAll("[data-rplayer]").forEach(function(b){b.addEventListener("click",async function(){
@@ -851,6 +855,7 @@ const claude={
       rerender();
       if(validShot(r.ss)){try{rec.ssId=await uploadDataImg(r.ss);rerender()}catch(e){toast("Scrim approved, but the screenshot could not be saved.",true)}}
       await save("Scrim approved");
+      discord("\u2705 Scrim approved: **"+w.tag+"** beat **"+(l?l.tag:(rec.loseTag||"—"))+"** "+rec.score+" (+"+wd+(l?" / −"+ld:"")+")");
       if(l)closeMatchesFor(String(w.tag||"").toUpperCase(),String(l.tag||"").toUpperCase());
       try{await removeSub("scrimSubmissions",id)}catch(e){toast("Scrim approved, but the request could not be removed from the inbox.",true)}
     })});
@@ -920,6 +925,7 @@ const claude={
         liveUnsubs.push(db.collection("matches").onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
         liveUnsubs.push(db.collection("tickets").onSnapshot(function(s){ui.tickets=readSnap(s);livePaint()},noop));
         liveUnsubs.push(db.collection("reports").onSnapshot(function(s){ui.reports=readSnap(s);var a=document.getElementById("adminRep");if(a){a.innerHTML=reportsHtml();var h=a.parentNode.querySelector("h3");if(h)h.textContent="Reports ("+ui.reports.filter(function(r){return r.status!=="done"}).length+" open)"}},noop));
+        liveUnsubs.push(db.collection("config").onSnapshot(function(s){var d=readSnap(s).find(function(x){return x.id==="discord"});if(d)ui.discord={url:String(d.url||""),on:!!d.on,lastSeason:String(d.lastSeason||"")};var a=document.getElementById("adminDc");if(a&&!a.contains(document.activeElement))a.innerHTML=discordHtml();setTimeout(seasonAnnounce,3000)},noop));
         liveUnsubs.push(db.collection("adminlog").onSnapshot(function(s){ui.adminlog=readSnap(s);var a=document.getElementById("adminLog");if(a)a.innerHTML=adminLogHtml()},noop));
       }else{
         liveUnsubs.push(db.collection("matches").where("fromUid","==",me).onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
@@ -1251,7 +1257,7 @@ const claude={
     return head(esc(t.name),'<a class="btn ghost sm" href="#teams">&larr; All teams</a>')+
       '<article class="panel"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?'<span class="flag">'+flagOf(t.region)+'</span> ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Win rate <b>'+wr+'%</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+
-      (t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+vTag(t)+
+      (t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+seasonBadges(id)+vTag(t)+
       (ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn ghost sm" href="#report/team/'+encodeURIComponent(id)+'">Report this team</a></div>':'')+'</article>'+
       '<div class="panel"><h3>Points trend</h3>'+spark(series)+'<p class="note">Built from approved scrim results.</p></div>'+
       '<div class="panel"><h3>Roster ('+pl.length+')</h3>'+(pl.length?'<div class="pend">'+pl.map(function(p){return '<div class="pitem"><div><b>'+esc(p.name)+'</b>'+(p.sub?' <span class="meta">Substitute</span>':'')+'<div class="meta">'+(p.role?esc(p.role):'')+(p.gameId?' · ID '+esc(p.gameId):'')+'</div></div>'+tierBadge(p.tier)+'</div>'}).join("")+'</div>':'<div class="empty">No players on this team yet.</div>')+'</div>'+
@@ -1259,7 +1265,7 @@ const claude={
   }
   function homeExtraHtml(){
     var w=weeklyTeam(),last=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)}).slice(0,5);
-    return '<div style="height:28px"></div>'+head("Team of the week")+(w?'<a class="lrow" href="'+teamHref(w.t)+'">'+teamMark(w.t)+'<div><b>'+esc(w.t.name)+'</b> <span class="meta">['+esc(w.t.tag)+']</span><div class="meta">+'+w.pts+' points in the last 7 days</div></div>'+tierBadge(w.t.tier)+'</a>':'<div class="empty">No scrims approved in the last 7 days.</div>')+
+    return seasonBanner()+'<div style="height:28px"></div>'+head("Team of the week")+(w?'<a class="lrow" href="'+teamHref(w.t)+'">'+teamMark(w.t)+'<div><b>'+esc(w.t.name)+'</b> <span class="meta">['+esc(w.t.tag)+']</span><div class="meta">+'+w.pts+' points in the last 7 days</div></div>'+tierBadge(w.t.tier)+'</a>':'<div class="empty">No scrims approved in the last 7 days.</div>')+
       '<div style="height:28px"></div>'+head("Latest results",'<a class="btn ghost sm" href="#scrim-results">All results</a>')+(last.length?'<div class="pend">'+last.map(function(x){return resultRow(x)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
       '<div style="height:28px"></div>'+head("Upcoming events",'<a class="btn ghost sm" href="#events">All events</a>')+'<div id="homeEvBox">'+eventsHtml(3)+'</div>';
   }
@@ -1364,6 +1370,97 @@ const claude={
       sync();
     });
   }
+
+  /* ---------- Seasons (monthly, derived from approved scrims) ---------- */
+  var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function seasonKey(ts){var d=new Date(ts);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)}
+  function seasonLabel(k){var p=String(k).split("-");return (MONTHS[+p[1]-1]||k)+" "+p[0]}
+  function seasonDaysLeft(){var n=new Date();return Math.max(1,Math.ceil((new Date(n.getFullYear(),n.getMonth()+1,1)-n)/864e5))}
+  function seasonStandings(key){
+    var m={};
+    function g(id){return m[id]||(m[id]={id:id,pts:0,w:0,l:0})}
+    state.scrims.forEach(function(x){
+      if(key!=="all"&&seasonKey(x.date||0)!==key)return;
+      if(x.winnerId&&teamById(x.winnerId)){var a=g(x.winnerId);a.pts+=(+x.winDelta||0);a.w++}
+      if(x.loserId&&teamById(x.loserId)){var b=g(x.loserId);b.pts-=(+x.loseDelta||0);b.l++}
+    });
+    return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.pts-a.pts||b.w-a.w||String(teamById(a.id).name).localeCompare(String(teamById(b.id).name))});
+  }
+  function seasonKeys(){
+    var o={};o[seasonKey(Date.now())]=1;
+    state.scrims.forEach(function(x){if(x.date)o[seasonKey(x.date)]=1});
+    return Object.keys(o).sort().reverse();
+  }
+  function seasonChampions(){
+    var cur=seasonKey(Date.now()),out=[];
+    seasonKeys().forEach(function(k){if(k>=cur)return;var st=seasonStandings(k);if(st.length&&st[0].pts>0)out.push({key:k,top:st[0],second:st[1]||null})});
+    return out;
+  }
+  function curRankSeason(){
+    if(ui.rankSeason)return ui.rankSeason;
+    return seasonStandings(seasonKey(Date.now())).length?seasonKey(Date.now()):"all";
+  }
+  function seasonPicker(){
+    var cur=curRankSeason(),cs=seasonKey(Date.now());
+    return '<div class="tools"><select id="seasonSel" aria-label="Season"><option value="all"'+(cur==="all"?' selected':'')+'>All-time</option>'+
+      seasonKeys().map(function(k){return '<option value="'+k+'"'+(cur===k?' selected':'')+'>'+esc(seasonLabel(k))+(k===cs?' (current season)':'')+'</option>'}).join("")+'</select></div>';
+  }
+  function seasonChampionsHtml(){
+    var c=seasonChampions();if(!c.length)return '';
+    return '<div class="panel"><h3>Season champions</h3><div class="pend">'+c.map(function(x){var t=teamById(x.top.id);
+      return '<a class="lrow" href="'+teamHref(t)+'">'+teamMark(t)+'<div><b>&#127942; '+esc(t.name)+'</b> <span class="meta">['+esc(t.tag)+']</span><div class="meta">'+esc(seasonLabel(x.key))+' &middot; '+x.top.pts+' points &middot; '+x.top.w+'W '+x.top.l+'L</div></div></a>'}).join("")+'</div></div>';
+  }
+  function rankSeasonHtml(tabs,key){
+    var st=seasonStandings(key),cs=seasonKey(Date.now());
+    return head("Rankings")+tabs+seasonPicker()+
+      '<p class="note">'+esc(seasonLabel(key))+(key===cs?' &middot; '+seasonDaysLeft()+' day(s) left in this season':' &middot; season finished')+'. Season points come only from scrims approved in that month.</p>'+
+      (st.length?'<div class="panel tablewrap"><table class="rtable"><thead><tr><th>Rank</th><th>Team</th><th>Season pts</th><th>Wins</th><th>Losses</th><th>Played</th><th>Tier</th></tr></thead><tbody>'+
+        st.map(function(r,i){var t=teamById(r.id);return '<tr><td><span class="rk'+(i<3?' r'+(i+1):'')+'">#'+(i+1)+'</span></td><td>'+(t.logoId?'<img src="'+esc(logoUrl(t.logoId))+'" alt="">':'')+esc(t.name)+' <span class="meta">['+esc(t.tag)+']</span></td><td><b>'+(r.pts>0?'+':'')+r.pts+'</b></td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+(r.w+r.l)+'</td><td>'+tierBadge(t.tier)+'</td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No approved scrims in this season yet.</div>')+
+      seasonChampionsHtml();
+  }
+  function seasonBanner(){
+    var cs=seasonKey(Date.now()),st=seasonStandings(cs),lead=st.length&&st[0].pts>0?teamById(st[0].id):null;
+    return '<div style="height:28px"></div>'+head("Season: "+esc(seasonLabel(cs)),'<a class="btn ghost sm" href="#rankings">Season rankings</a>')+
+      '<div class="panel"><div class="meta">'+seasonDaysLeft()+' day(s) left</div>'+(lead?'<a class="lrow" href="'+teamHref(lead)+'">'+teamMark(lead)+'<div><b>'+esc(lead.name)+'</b> <span class="meta">['+esc(lead.tag)+']</span><div class="meta">Leading with +'+st[0].pts+' season points</div></div></a>':'<div class="empty">No approved scrims this season yet. The first win takes the lead.</div>')+'</div>';
+  }
+  function seasonBadges(id){
+    var c=seasonChampions().filter(function(x){return x.top.id===id});
+    return c.length?'<div class="rec">'+c.map(function(x){return '<span>&#127942; Season champion <b>'+esc(seasonLabel(x.key))+'</b></span>'}).join("")+'</div>':'';
+  }
+
+  /* ---------- Discord notifications (sent from an admin browser) ---------- */
+  ui.discord={url:"",on:false,lastSeason:""};ui.seen={};
+  function discordOk(u){return /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(String(u||""))}
+  async function discord(text,force){
+    if(!ui.unlocked||!discordOk(ui.discord.url)||(!ui.discord.on&&!force))return false;
+    try{var r=await fetch(ui.discord.url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:"ScrimFinder",content:String(text).slice(0,1800),allowed_mentions:{parse:[]}})});return r.ok}catch(e){return false}
+  }
+  function discordPanel(){return '<div class="panel"><h3>Discord notifications</h3><div id="adminDc">'+discordHtml()+'</div></div>'}
+  function discordHtml(){
+    var d=ui.discord;
+    return '<p class="note">New registrations, approved scrims, verified teams and players, new events and each season\'s champion are posted to your Discord channel. Messages are sent from an admin\'s browser, so an admin has to have the site open. Create the link in Discord: channel settings &rarr; Integrations &rarr; Webhooks.</p>'+
+      '<div class="f"><label>Webhook link<input id="dcUrl" type="url" autocomplete="off" placeholder="https://discord.com/api/webhooks/..." value="'+esc(d.url)+'"></label>'+
+      '<label><input id="dcOn" type="checkbox"'+(d.on?' checked':'')+'> Send notifications</label></div>'+
+      '<div class="acts"><button class="btn sm" type="button" data-act="dcsave">Save</button> <button class="btn ghost sm" type="button" data-act="dctest">Send test message</button></div>';
+  }
+  function watchNew(kind,list,fmt){
+    var seen=ui.seen[kind];
+    if(!seen){ui.seen[kind]={};list.forEach(function(x){ui.seen[kind][x.id]=1});return}
+    list.forEach(function(x){if(!seen[x.id]){seen[x.id]=1;discord(fmt(x))}});
+  }
+  var annBusy=false;
+  async function seasonAnnounce(){
+    if(annBusy||!ui.unlocked||!ui.discord.on||!state.scrims.length)return;
+    var d=new Date(),pk=seasonKey(new Date(d.getFullYear(),d.getMonth()-1,1));
+    if(ui.discord.lastSeason===pk)return;
+    var st=seasonStandings(pk);if(!st.length||st[0].pts<=0)return;
+    annBusy=true;
+    var medals=["&#129351;","&#129352;","&#129353;"].map(function(x){return String.fromCodePoint(+x.replace(/\D/g,""))});
+    var lines=st.slice(0,3).map(function(r,i){var t=teamById(r.id);return medals[i]+" **"+t.name+"** ["+t.tag+"] — "+r.pts+" pts ("+r.w+"W "+r.l+"L)"});
+    var ok=await discord("🏆 **Season finished: "+seasonLabel(pk)+"**\n"+lines.join("\n"));
+    if(ok){try{var db=await dbp();ui.discord.lastSeason=pk;await db.collection("config").doc("discord").set({url:ui.discord.url,on:!!ui.discord.on,lastSeason:pk})}catch(e){}}
+    annBusy=false;
+  }
   function bindNew(r){
     if(r==="admin"&&ui.unlocked)bindAdminPanels();
     var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
@@ -1371,6 +1468,7 @@ const claude={
     if(q)q.addEventListener("input",function(){ui.lf.q=q.value;pl()});
     if(t)t.addEventListener("change",function(){ui.lf.tier=t.value;pl()});
     if(h)h.addEventListener("change",function(){ui.lf.time=h.value;pl()});
+    var ss=document.getElementById("seasonSel");if(ss)ss.addEventListener("change",function(){ui.rankSeason=ss.value;rerender()});
     var pq=document.getElementById("pq");if(pq)pq.addEventListener("input",function(){ui.pq=pq.value;var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml()});
     app.querySelectorAll("[data-rctab]").forEach(function(b){b.addEventListener("click",function(){ui.recTab=b.dataset.rctab;rerender()})});
   }
@@ -1385,7 +1483,7 @@ const claude={
         var at=new Date(d.get("when")).getTime();if(!isFinite(at)){toast("Pick a date",true);return}
         var lk=String(d.get("link")||"").trim(),u=httpsOnly(lk);if(lk&&!u){toast("The link must start with https://",true);return}
         await db.collection("events").add({title:String(d.get("title")).trim().slice(0,60),at:at,link:u,desc:String(d.get("desc")||"").trim().slice(0,200),by:ui.adminNick||"Admin",createdAt:Date.now()});
-        f.reset();toast("Event added");logAct("Event added: "+String(d.get("title")).slice(0,40));
+        f.reset();toast("Event added");discord("\uD83D\uDCC5 New event: **"+String(d.get("title")).slice(0,60)+"** · "+fmtWhen(at));logAct("Event added: "+String(d.get("title")).slice(0,40));
       }else if(id==="recForm"){
         var kind=d.get("kind")==="team"?"team":"player",er=document.getElementById("recErr");
         var rec={uid:ui.myId,kind:kind,nick:String(d.get("nick")).trim().slice(0,30),team:String(d.get("team")||"").trim().slice(0,40),role:String(d.get("role")||"").trim().slice(0,30),tier:String(d.get("tier")||""),contact:String(d.get("contact")).trim().slice(0,40),note:String(d.get("note")||"").trim().slice(0,200),createdAt:Date.now()};
@@ -1401,6 +1499,16 @@ const claude={
   });
   function arm(b,label){if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent=label},4000);return false}return true}
   Object.assign(acts,{
+    dcsave:async function(){
+      var u=(document.getElementById("dcUrl")||{}).value||"",on=!!(document.getElementById("dcOn")||{}).checked;u=u.trim();
+      if(u&&!discordOk(u)){toast("That is not a Discord webhook link",true);return}
+      try{var db=await dbp();await db.collection("config").doc("discord").set({url:u,on:on&&!!u,lastSeason:ui.discord.lastSeason||""});ui.discord.url=u;ui.discord.on=on&&!!u;toast("Discord settings saved");logAct("Discord settings updated")}catch(e){toast("Could not save. Try again.",true)}
+    },
+    dctest:async function(){
+      var u=((document.getElementById("dcUrl")||{}).value||"").trim();if(!discordOk(u)){toast("That is not a Discord webhook link",true);return}
+      var old=ui.discord.url;ui.discord.url=u;var ok=await discord("\u2705 ScrimFinder is connected to this channel.",true);ui.discord.url=old;
+      toast(ok?"Test message sent":"Could not reach Discord",!ok);
+    },
     evdel:async function(id,b){if(!arm(b,"Delete"))return;try{var db=await dbp();await db.collection("events").doc(id).delete();toast("Event deleted");logAct("Event deleted")}catch(e){toast("Could not delete",true)}},
     recdel:async function(id,b){if(!arm(b,"Delete"))return;try{var db=await dbp();await db.collection("recruits").doc(id).delete();toast("Post deleted");if(ui.unlocked)logAct("Recruit post deleted")}catch(e){toast("Could not delete",true)}},
     repok:async function(id){try{var db=await dbp();await db.collection("reports").doc(id).update({status:"done"});logAct("Report resolved")}catch(e){toast("Could not update",true)}},
