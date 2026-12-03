@@ -764,7 +764,7 @@ const claude={
   function approvedScrimsPanel(){
     var l=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)});
     return '<div class="panel"><h3>Approved scrims ('+l.length+')</h3>'+(l.length?'<div class="pend">'+l.map(function(x){
-      return '<div class="pitem"><div><b>'+esc(x.winTag)+'</b> beat <b>'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+' · +'+(+x.winDelta||0)+' / &minus;'+(+x.loseDelta||0)+'</div></div><div class="acts"><button class="btn danger sm" data-srm="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>':'<div class="empty">No approved scrims.</div>')+
+      return '<div class="pitem"><div><b>'+esc(x.winTag)+'</b> beat <b>'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+' · +'+(+x.winDelta||0)+' / &minus;'+(+x.loseDelta||0)+'</div>'+(x.ssId?'<a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer"><img class="shot" src="'+esc(logoUrl(x.ssId))+'" alt="Scrim screenshot" loading="lazy" style="margin-top:8px"></a>':'<div class="meta">No screenshot saved</div>')+'</div><div class="acts"><button class="btn danger sm" data-srm="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>':'<div class="empty">No approved scrims.</div>')+
       '<p class="note">Deleting a result also takes back its win, loss and points.</p></div>';
   }
   function blacklistAdmin(){
@@ -1302,7 +1302,7 @@ const claude={
   }
   function resultRow(x,forId){
     var won=forId?x.winnerId===forId:null;
-    return '<div class="pitem"><div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+'</div></div>'+(won===null?'':'<span class="pts '+(won?'up':'down')+'">'+(won?"+"+(+x.winDelta||0):"&minus;"+(+x.loseDelta||0))+'</span>')+'</div>';
+    return '<div class="pitem"><div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'<div class="meta">'+fmtDate(x.date)+(x.ssId?' · <a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer">View SS</a>':'')+'</div></div>'+(won===null?'':'<span class="pts '+(won?'up':'down')+'">'+(won?"+"+(+x.winDelta||0):"&minus;"+(+x.loseDelta||0))+'</span>')+'</div>';
   }
   function weeklyTeam(){
     var cut=Date.now()-7*864e5,m={};
