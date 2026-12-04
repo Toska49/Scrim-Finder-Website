@@ -936,7 +936,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+dupPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -1840,6 +1840,50 @@ const claude={
     try{localStorage.setItem("sf-lastvisit",String(now))}catch(e){}
   }
   setInterval(followCheck,6000);
+
+  /* ---------- admin: find and remove duplicate approved scrims ---------- */
+  ui.dup=null;
+  function scrimLine(x){return '<b>'+esc(x.winTag)+'</b> beat <b>'+esc(x.loseTag||"—")+'</b> &middot; '+esc(x.score)+' <span class="meta">'+esc(fmtDate(x.date))+' &middot; +'+(+x.winDelta||0)+' / &minus;'+(+x.loseDelta||0)+'</span>'}
+  function dupPanel(){return '<div class="panel"><h3>Duplicate scrims</h3><div id="adminDup">'+dupHtml()+'</div></div>'}
+  function dupHtml(){
+    var d=ui.dup,h='<p class="note">Finds approved scrims that reuse the exact same screenshot, so you can remove the extra ones. Removing a scrim takes back its win, loss, points and K/D. The oldest scrim of each group is kept.</p>'+
+      '<div class="acts"><button class="btn sm" type="button" data-act="dupscan"'+(d&&d.busy?' disabled':'')+'>'+(d&&d.busy?'Scanning…':'Scan approved scrims')+'</button></div>';
+    if(!d||d.busy)return h;
+    var extra=0;d.groups.forEach(function(g){extra+=g.length-1});
+    if(!d.groups.length)h+='<div class="ok" role="status">No scrims share the same screenshot.</div>';
+    else{
+      h+='<p class="err">'+d.groups.length+' screenshot(s) used more than once. '+extra+' extra scrim(s) can be removed.</p>'+
+        d.groups.map(function(g){return '<div class="pitem"><div>'+g.map(function(x,i){return '<div>'+(i===0?'<span class="verified">Keep</span> ':'<span class="ex" style="display:inline-block;color:var(--bad);border-color:var(--bad)">Remove</span> ')+scrimLine(x)+'</div>'}).join("")+'</div></div>'}).join("")+
+        '<div class="acts" style="margin-top:12px"><button class="btn danger" type="button" data-act="dupdel">Remove '+extra+' duplicate scrim(s)</button></div>';
+    }
+    if(d.possible.length)h+='<h3 style="margin-top:18px">Possible duplicates (review by hand)</h3><p class="note">Same teams and score within 48 hours but different screenshots. Delete them from the Approved scrims list if they are repeats.</p>'+
+      d.possible.map(function(g){return '<div class="pitem"><div>'+g.map(scrimLine).map(function(l){return '<div>'+l+'</div>'}).join("")+'</div></div>'}).join("");
+    return h;
+  }
+  function paintDup(){var a=document.getElementById("adminDup");if(a)a.innerHTML=dupHtml()}
+  function revertScrim(x){
+    var w=state.teams.find(function(t){return t.id===x.winnerId}),l=state.teams.find(function(t){return t.id===x.loserId});
+    if(w){w.wins=Math.max(0,(+w.wins||0)-1);w.points=Math.max(0,(+w.points||0)-(+x.winDelta||0))}
+    if(l){l.losses=Math.max(0,(+l.losses||0)-1);l.points=(+l.points||0)+(+x.loseDelta||0)}
+    (x.stats||[]).forEach(function(st){var q=state.players.find(function(y){return y.id===st.pid});if(q)bumpKD(q,+st.k||0,+st.d||0,-1)});
+    state.scrims=state.scrims.filter(function(y){return y.id!==x.id});
+  }
+  async function dupScan(){
+    ui.dup={busy:true,groups:[],possible:[]};paintDup();
+    var by={},list=state.scrims.slice().sort(function(a,b){return (a.date||0)-(b.date||0)});
+    for(var i=0;i<list.length;i++){var x=list[i];if(!x.ssId)continue;var h=await ssHash(x.ssId);(by[h]=by[h]||[]).push(x)}
+    var groups=Object.keys(by).map(function(k){return by[k]}).filter(function(g){return g.length>1}),inGroup={};
+    groups.forEach(function(g){g.forEach(function(x){inGroup[x.id]=1})});
+    var km={};
+    list.forEach(function(x){var k=[String(x.winTag).toUpperCase(),String(x.loseTag||"").toUpperCase(),normScore(x.score)].join("|");(km[k]=km[k]||[]).push(x)});
+    var possible=[];
+    Object.keys(km).forEach(function(k){
+      var g=km[k],cl=[];
+      g.forEach(function(x){var last=cl[cl.length-1];if(last&&(x.date||0)-(last[last.length-1].date||0)<48*36e5)last.push(x);else cl.push([x])});
+      cl.forEach(function(c){if(c.length>1&&!c.every(function(x){return inGroup[x.id]}))possible.push(c)});
+    });
+    ui.dup={busy:false,groups:groups,possible:possible};paintDup();
+  }
   function bindNew(r){
     if(r==="admin"&&ui.unlocked)bindAdminPanels();
     var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
@@ -1899,6 +1943,17 @@ const claude={
   });
   function arm(b,label){if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent=label},4000);return false}return true}
   Object.assign(acts,{
+    dupscan:function(){return dupScan()},
+    dupdel:async function(id,b){
+      if(!ui.dup||!ui.dup.groups.length)return;
+      if(b&&!arm(b,b.textContent))return;
+      var rm=[];ui.dup.groups.forEach(function(g){g.slice(1).forEach(function(x){rm.push(x)})});
+      var names=rm.map(function(x){return x.winTag+" beat "+(x.loseTag||"—")+" "+x.score});
+      rm.forEach(function(x){revertScrim(state.scrims.find(function(y){return y.id===x.id})||x)});
+      rerender();
+      try{await save("Duplicate scrims removed");logAct("Duplicate scrims removed ("+rm.length+"): "+names.join(", ").slice(0,300));toast(rm.length+" duplicate scrim(s) removed")}catch(e){toast("Could not save. Try again.",true)}
+      dupScan();
+    },
     share:async function(id){
       var url=location.origin+location.pathname+"#team/"+encodeURIComponent(id),t=teamById(id);
       try{if(navigator.share){await navigator.share({title:(t?t.name+" · ":"")+"ScrimFinder",url:url});return}}catch(e){if(e&&e.name==="AbortError")return}
