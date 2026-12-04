@@ -268,6 +268,7 @@ a.tl{color:inherit;text-decoration:none}a.tl:hover{text-decoration:underline}
 @media (min-width:900px){nav{align-items:flex-start}}
 nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 .sponsors{display:flex;flex-wrap:wrap;gap:12px}
+.sponsorbox{display:grid;gap:8px;justify-items:start}
 .sponsor{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);max-width:100%}
 .sponsor img{display:block;max-width:100%;max-height:120px;width:auto;height:auto}
 /* ===== Modern UI preview (override layer) ===== */
@@ -1784,14 +1785,17 @@ const claude={
     if(done)return '<div class="meta">You rated ['+esc(tt.tag)+'] <b style="color:var(--gold)">'+stars(done.stars)+'</b></div>';
     return '<div class="acts"><select data-rsel="'+esc(x.id)+'" aria-label="Rate opponent"><option value="5">5 &#9733; Great</option><option value="4">4 &#9733;</option><option value="3">3 &#9733;</option><option value="2">2 &#9733;</option><option value="1">1 &#9733; Bad</option></select><button class="btn ghost sm" data-act="rate" data-id="'+esc(x.id)+'" data-target="'+esc(target)+'" type="button">Rate ['+esc(tt.tag)+']</button></div>';
   }
+  function discordInvite(u){u=String(u||'').trim();return /^https:\/\/(discord\.gg|discord\.com\/invite|discordapp\.com\/invite)\/[A-Za-z0-9-]{2,40}\/?$/.test(u)?u:''}
   function sponsorActive(x){var n=Date.now();return (x.from||0)<=n&&n<=(x.to||0)}
   function sponsorStrip(){
     var l=ui.sponsors.filter(sponsorActive);if(!l.length)return '';
     return '<div style="height:28px"></div>'+head("Sponsors")+'<div class="sponsors">'+l.map(function(x){var u=httpsOnly(x.link);
       var im='<img src="'+esc(logoUrl(x.img))+'" alt="'+esc(x.name)+'" loading="lazy">';
-      return (u?'<a class="sponsor" href="'+esc(u)+'" target="_blank" rel="sponsored nofollow noopener noreferrer">'+im+'</a>':'<span class="sponsor">'+im+'</span>')}).join("")+'</div><p class="note">Sponsored content.</p>';
+      var dc=discordInvite(x.discord);
+      return '<div class="sponsorbox">'+(u?'<a class="sponsor" href="'+esc(u)+'" target="_blank" rel="sponsored nofollow noopener noreferrer">'+im+'</a>':'<span class="sponsor">'+im+'</span>')+(dc?'<a class="btn ghost sm" href="'+esc(dc)+'" target="_blank" rel="sponsored nofollow noopener noreferrer">Join their Discord</a>':'')+'</div>'
+    }).join("")+'</div><p class="note">Sponsored content.</p>';
   }
-  function sponsorPanel(){return '<div class="panel"><h3>Sponsors</h3><form id="spForm" class="f"><label>Name<input name="name" required maxlength="40"></label><label>Link (https)<input name="link" maxlength="300" inputmode="url" placeholder="https://"></label><label>Days<input name="days" type="number" min="1" max="365" value="30" required></label><label>Banner image<input name="img" type="file" accept="image/png,image/jpeg,image/webp" required></label><button class="btn" type="submit">Add sponsor</button></form><p class="err" id="spErr" role="alert"></p><div id="adminSp">'+sponsorAdminList()+'</div></div>'}
+  function sponsorPanel(){return '<div class="panel"><h3>Sponsors</h3><form id="spForm" class="f"><label>Name<input name="name" required maxlength="40"></label><label>Link (https)<input name="link" maxlength="300" inputmode="url" placeholder="https://"></label><label>Discord invite (optional)<input name="discord" maxlength="120" inputmode="url" placeholder="https://discord.gg/..."></label><label>Days<input name="days" type="number" min="1" max="365" value="30" required></label><label>Banner image<input name="img" type="file" accept="image/png,image/jpeg,image/webp" required></label><button class="btn" type="submit">Add sponsor</button></form><p class="err" id="spErr" role="alert"></p><div id="adminSp">'+sponsorAdminList()+'</div></div>'}
   function sponsorAdminList(){
     var l=ui.sponsors.slice().sort(function(a,b){return (b.to||0)-(a.to||0)});
     if(!l.length)return '<div class="empty">No sponsors yet.</div>';
@@ -1845,10 +1849,12 @@ const claude={
       }else if(id==="spForm"){
         var se=document.getElementById("spErr"),file=f.elements.img.files[0],lk2=String(d.get("link")||"").trim(),u2=httpsOnly(lk2);
         if(lk2&&!u2){se.textContent="The link must start with https://";return}
+        var dc2=discordInvite(String(d.get("discord")||""));
+        if(String(d.get("discord")||"").trim()&&!dc2){se.textContent="The Discord link must look like https://discord.gg/yourcode";return}
         if(!file){se.textContent="Pick an image.";return}
         try{
           se.textContent="";var dataImg=await resizeShot(file),aid=await uploadDataImg(dataImg),days=Math.min(365,Math.max(1,+d.get("days")||30)),n0=Date.now();
-          await db.collection("sponsors").add({name:String(d.get("name")).trim().slice(0,40),link:u2,img:aid,from:n0,to:n0+days*864e5,createdAt:n0});
+          await db.collection("sponsors").add({name:String(d.get("name")).trim().slice(0,40),link:u2,discord:dc2,img:aid,from:n0,to:n0+days*864e5,createdAt:n0});
           f.reset();toast("Sponsor added");logAct("Sponsor added: "+String(d.get("name")).slice(0,40));
         }catch(x){se.textContent=(x&&x.message)||"Could not add the sponsor."}
       }else if(id==="evForm"){
