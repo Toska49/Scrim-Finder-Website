@@ -882,6 +882,23 @@ const claude={
     if(k==null||d==null||isNaN(k)||isNaN(d))return null;
     var c={kills:p.kills,deaths:p.deaths,kd:p.kd};bumpKD(c,+k,+d,1);return c.kd;
   }
+
+  /* ---------- duplicate scrim screenshots ---------- */
+  async function ssHash(d){
+    try{var b=new TextEncoder().encode(String(d)),h=await crypto.subtle.digest("SHA-256",b);return Array.from(new Uint8Array(h)).map(function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+    catch(e){var n=0,t=String(d);for(var i=0;i<t.length;i++){n=(n*31+t.charCodeAt(i))|0}return "w"+t.length+"_"+(n>>>0).toString(16)}
+  }
+  function normScore(x){return String(x||"").replace(/\s+/g,"").replace(":","-")}
+  function sameMatchDone(r){
+    var wt=String(r.winTag||"").toUpperCase(),lt=String(r.loseTag||"").toUpperCase(),sc=normScore(r.score),cut=Date.now()-48*36e5;
+    return state.scrims.some(function(x){return String(x.winTag||"").toUpperCase()===wt&&String(x.loseTag||"").toUpperCase()===lt&&normScore(x.score)===sc&&(x.date||0)>=cut});
+  }
+  function dupShot(r){
+    var h=r.ssHash||"";if(!h)return "";
+    if(state.scrims.some(function(x){return x.ssHash===h}))return "This screenshot was already used for an approved scrim.";
+    if(ui.pendingS&&ui.pendingS.some(function(x){return x.id!==r.id&&x.ssHash===h&&(x.createdAt||0)<=(r.createdAt||0)&&(x.createdAt||0)!==(r.createdAt||0)}))return "This screenshot was already sent in another request.";
+    return "";
+  }
   function pendingScrimsHtml(){
     if(ui.pendingSState==="error")return '<p class="note">The scrim inbox is unavailable. Open this page as its owner to review scrims.</p>';
     if(ui.pendingSState==="loading")return '<p class="note">Loading scrims…</p>';
@@ -889,6 +906,8 @@ const claude={
     return '<div class="pend">'+ui.pendingS.map(function(r){
       var w=findTeamByTag(r.winTag),l=findTeamByTag(r.loseTag);
       var warn=!w?'<div class="err">Unknown winner tag.</div>':(l&&w.id===l.id?'<div class="err">Same team on both sides.</div>':(!l?'<div class="meta">Loser not registered: only the winner gets points.</div>':''));
+      var dup=dupShot(r),dm=sameMatchDone(r);
+      warn+=(dup?'<div class="err">Duplicate: '+esc(dup)+'</div>':'')+(dm?'<div class="err">Same teams and score were already approved in the last 48 hours.</div>':'');
       return '<div class="pitem"><div><b>'+esc(r.winTag)+'</b> beat <b>'+esc(r.loseTag)+'</b> · '+esc(r.score)+warn+'</div>'+
         (validShot(r.ss)?'<img class="shot" data-shot src="'+r.ss+'" alt="Screenshot">':'')+ocrBlock(r)+
         '<div class="acts"><button class="btn sm" data-sok="'+esc(r.id)+'" type="button">Approve</button><button class="btn danger sm" data-sno="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
@@ -1054,10 +1073,13 @@ const claude={
       var id=b.dataset.sok, r=ui.pendingS.find(function(x){return x.id===id});
       if(!r){toast("Scrim not found. Reload the page and try again.",true);return}
       var w=findTeamByTag(r.winTag),l=findTeamByTag(r.loseTag);
+      if(!r.ssHash&&validShot(r.ss))r.ssHash=await ssHash(r.ss);
+      var dpl=dupShot(r);if(dpl){toast(dpl+" Reject it instead.",true);return}
       if(!w){toast("The winner tag must match a team on the site.",true);return}
       if(l&&w.id===l.id){toast("Winner and loser are the same team.",true);return}
       var wd=WIN_POINTS,ld=l?Math.min(LOSS_POINTS,Math.max(0,+l.points||0)):0;w.wins=(+w.wins||0)+1;w.points=(+w.points||0)+wd;if(l){l.losses=(+l.losses||0)+1;l.points=(+l.points||0)-ld}
       var rec={id:uid("s"),winnerId:w.id,loserId:l?l.id:"",winTag:w.tag,loseTag:l?l.tag:String(r.loseTag||"").toUpperCase().slice(0,5),score:String(r.score||"").slice(0,9),date:Date.now(),winDelta:wd,loseDelta:ld};
+      if(r.ssHash)rec.ssHash=r.ssHash;
       var stats=[];
       ocrRows(r).forEach(function(x){
         if(x.k==null||x.d==null||isNaN(x.k)||isNaN(x.d))return;
@@ -2029,6 +2051,10 @@ const claude={
         if(!rec.ss){err.textContent="Add a screenshot of the result.";return}
         if(!rec.ownerId){err.textContent="Sign in with Google to send a scrim result, then try again.";return}
         btn.disabled=true;err.textContent="";
+        rec.ssHash=await ssHash(rec.ss);
+        var d1=dupShot(rec);
+        if(d1){err.textContent=d1+" Each scrim needs its own screenshot.";btn.disabled=false;return}
+        if(sameMatchDone(rec)){err.textContent="A scrim with these teams and this score was already registered in the last 48 hours.";btn.disabled=false;return}
         if(ui.ocr.status==="reading"&&ui.ocrP){
           btn.textContent="Reading screenshot…";
           await Promise.race([ui.ocrP,new Promise(function(ok){setTimeout(ok,60000)})]);btn.textContent="Submit result";
