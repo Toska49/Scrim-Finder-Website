@@ -679,7 +679,7 @@ const claude={
   var views={
     "home":function(){
       var tt=byTier(state.teams,TEAM_TIERS).slice(0,3), pp=byTier(state.players,PLAYER_TIERS).slice(0,3);
-      return head("Top teams",'<a class="btn cta" style="margin:0" href="#register">Register Team</a>')+(tt.length?'<div class="grid">'+tt.map(teamCard).join("")+'</div>':'<div class="empty">No teams yet.</div>')+
+      return '<div id="sponsorBox" style="margin-bottom:26px">'+sponsorStrip().replace('<div style="height:28px"></div>','')+'</div>'+head("Top teams",'<a class="btn cta" style="margin:0" href="#register">Register Team</a>')+(tt.length?'<div class="grid">'+tt.map(teamCard).join("")+'</div>':'<div class="empty">No teams yet.</div>')+
         '<div style="height:28px"></div>'+head("Top players")+(pp.length?'<div class="grid">'+pp.map(playerCard).join("")+'</div>':'<div class="empty">No players yet.</div>')+homeExtraHtml();
     },
     "teams":function(){
@@ -1493,7 +1493,7 @@ const claude={
     var w=weeklyTeam(),last=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)}).slice(0,5);
     return seasonBanner()+'<div style="height:28px"></div>'+head("Team of the week")+(w?'<a class="lrow" href="'+teamHref(w.t)+'">'+teamMark(w.t)+'<div><b>'+esc(w.t.name)+'</b> <span class="meta">['+esc(w.t.tag)+']</span><div class="meta">+'+w.pts+' points in the last 7 days</div></div>'+tierBadge(w.t.tier)+'</a>':'<div class="empty">No scrims approved in the last 7 days.</div>')+
       '<div style="height:28px"></div>'+head("Latest results",'<a class="btn ghost sm" href="#scrim-results">All results</a>')+(last.length?'<div class="pend">'+last.map(function(x){return resultRow(x)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
-      '<div style="height:28px"></div>'+head("Upcoming events",'<a class="btn ghost sm" href="#events">All events</a>')+'<div id="homeEvBox">'+eventsHtml(3)+'</div>'+followingHtml()+'<div id="sponsorBox">'+sponsorStrip()+'</div>';
+      '<div style="height:28px"></div>'+head("Upcoming events",'<a class="btn ghost sm" href="#events">All events</a>')+'<div id="homeEvBox">'+eventsHtml(3)+'</div>'+followingHtml();
   }
   function upcomingEvents(){var cut=Date.now()-3*36e5;return ui.events.filter(function(e){return (e.at||0)>=cut}).sort(function(a,b){return a.at-b.at})}
   function eventsHtml(limit,adm){
