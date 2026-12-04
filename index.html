@@ -267,6 +267,9 @@ a.tl{color:inherit;text-decoration:none}a.tl:hover{text-decoration:underline}
 .ngrp.adm>button{color:var(--bad)}
 @media (min-width:900px){nav{align-items:flex-start}}
 nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
+.sponsors{display:flex;flex-wrap:wrap;gap:12px}
+.sponsor{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);max-width:100%}
+.sponsor img{display:block;max-width:100%;max-height:120px;width:auto;height:auto}
 /* ===== Modern UI preview (override layer) ===== */
 :root{--r:16px;--r-sm:10px;--glow:color-mix(in srgb,var(--accent) 32%,transparent);--soft:color-mix(in srgb,var(--surface) 82%,transparent);--shadow:0 10px 30px -12px rgba(0,0,0,.55)}
 :root[data-theme="light"],:root[data-theme="light"][data-skin]{--shadow:0 10px 30px -14px rgba(30,70,140,.35)}
@@ -738,7 +741,7 @@ const claude={
       if(!mine.length)return head("Team Roster")+'<div class="empty">You do not own a verified team yet. <a href="#register">Register a team</a> and wait for an admin to verify it.</div>';
       function row(i,label,req){return '<div class="rhead">'+label+'</div><div class="rrow"><label>Name<input name="n'+i+'" maxlength="30"'+(req?' required':'')+' autocomplete="off"></label><label>ID<input name="i'+i+'" maxlength="30"'+(req?' required':'')+' autocomplete="off"></label><label>Role<input name="r'+i+'" maxlength="20"'+(req?' required':'')+' autocomplete="off"></label></div>'}
       var rows="";for(var i=0;i<5;i++)rows+=row(i,"Player "+(i+1),true);for(var j=5;j<7;j++)rows+=row(j,"Substitute "+(j-4),false);
-      return head("Team Roster")+'<form class="panel reg" id="rosterForm"><div class="f one"><label>Team<select name="teamId">'+mine.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ['+esc(t.tag)+']</option>'}).join("")+'</select></label></div>'+rows+
+      return head("Team Roster")+joinPanel(mine)+'<form class="panel reg" id="rosterForm"><div class="f one"><label>Team<select name="teamId">'+mine.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ['+esc(t.tag)+']</option>'}).join("")+'</select></label></div>'+rows+
         '<p class="note">5 players are required. The 2 substitutes are optional. An admin will review each player and pick the tier.</p>'+
         '<p class="err" id="rosterErr" role="alert"></p>'+(ui.sentR?'<p class="ok" role="status">Roster sent. An admin will review it soon.</p>':'')+
         '<button class="btn" type="submit" id="rosterBtn">Send roster</button></form>';
@@ -785,7 +788,7 @@ const claude={
       return head("Scrim Results")+(list.length?'<div class="grid">'+list.map(function(x){
         var shot=x.ssId?'<a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer"><img class="resimg" src="'+esc(logoUrl(x.ssId))+'" alt="Scrim screenshot" loading="lazy"></a>':'';
         return '<article class="card">'+shot+'<div><b style="color:var(--good)">'+esc(x.winTag)+'</b> beat <b style="color:var(--bad)">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'</div>'+
-          '<div class="rec"><span class="pts up">'+esc(x.winTag)+' +'+(+x.winDelta||0)+'</span>'+(x.loserId?'<span class="pts down">'+esc(x.loseTag)+' &minus;'+(+x.loseDelta||0)+'</span>':'')+'</div><div class="meta">'+fmtDate(x.date)+'</div>'+(ui.myId?'<div class="acts"><a class="btn ghost sm" href="#report/scrim/'+encodeURIComponent(x.id)+'">Dispute result</a></div>':'')+'</article>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
+          '<div class="rec"><span class="pts up">'+esc(x.winTag)+' +'+(+x.winDelta||0)+'</span>'+(x.loserId?'<span class="pts down">'+esc(x.loseTag)+' &minus;'+(+x.loseDelta||0)+'</span>':'')+'</div><div class="meta">'+fmtDate(x.date)+'</div>'+rateWidget(x)+(ui.myId?'<div class="acts"><a class="btn ghost sm" href="#report/scrim/'+encodeURIComponent(x.id)+'">Dispute result</a></div>':'')+'</article>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
         '<p class="note">Results appear here after an admin approves the screenshot. <a href="#scrim">Register a scrim</a>.</p>';
     },
     "rankings":function(){
@@ -913,7 +916,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+discordPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -1123,6 +1126,7 @@ const claude={
   function stopLive(){
     liveUnsubs.forEach(function(u){try{u()}catch(e){}});liveUnsubs=[];liveStarted=false;notifSeen=null;
     ui.lfs=[];ui.matches=[];ui.notifs=[];ui.tickets=[];ui.reports=[];ui.adminlog=[];
+    ui.joinIn=[];ui.joinOut=[];ui.follows=[];ui.followsReady=false;
     if(logUnsub){logUnsub();logUnsub=null}
   }
   async function startLive(){
@@ -1132,6 +1136,9 @@ const claude={
       var noop=function(){},me=ui.myId,mA=[],mB=[];
       function mergeM(){var m={};mA.concat(mB).forEach(function(x){m[x.id]=x});ui.matches=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});livePaint()}
       liveUnsubs.push(db.collection("lfs").onSnapshot(function(s){ui.lfs=readSnap(s);livePaint()},noop));
+      liveUnsubs.push(db.collection("follows").where("uid","==",me).onSnapshot(function(s){ui.follows=readSnap(s);ui.followsReady=true;var r=route();if(r==="team"||r==="home")softRerender()},noop));
+      liveUnsubs.push(db.collection("joinreqs").where("ownerUid","==",me).onSnapshot(function(s){ui.joinIn=readSnap(s);var r=route();if(r==="roster")softRerender()},noop));
+      liveUnsubs.push(db.collection("joinreqs").where("uid","==",me).onSnapshot(function(s){ui.joinOut=readSnap(s);var r=route();if(r==="team")softRerender()},noop));
       if(ui.unlocked){
         liveUnsubs.push(db.collection("matches").onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
         liveUnsubs.push(db.collection("tickets").onSnapshot(function(s){ui.tickets=readSnap(s);livePaint()},noop));
@@ -1476,7 +1483,7 @@ const claude={
       '<article class="panel"><div class="top">'+teamMark(t)+'<div><h3>'+esc(t.name)+'</h3><div class="meta">['+esc(t.tag)+'] · '+(flagOf(t.region)?'<span class="flag">'+flagOf(t.region)+'</span> ':'')+esc(t.region)+'</div></div><div style="margin-left:auto">'+tierBadge(t.tier)+'</div></div>'+
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Win rate <b>'+wr+'%</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+
       (t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+seasonBadges(id)+vTag(t)+
-      (ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn ghost sm" href="#report/team/'+encodeURIComponent(id)+'">Report this team</a></div>':'')+'</article>'+
+      teamExtras(t)+(ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn ghost sm" href="#report/team/'+encodeURIComponent(id)+'">Report this team</a></div>':'')+'</article>'+
       '<div class="panel"><h3>Points trend</h3>'+spark(series)+'<p class="note">Built from approved scrim results.</p></div>'+
       '<div class="panel"><h3>Roster ('+pl.length+')</h3>'+(pl.length?'<div class="pend">'+pl.map(function(p){return '<div class="pitem"><div><b>'+esc(p.name)+'</b>'+(p.sub?' <span class="meta">Substitute</span>':'')+'<div class="meta">'+(p.role?esc(p.role):'')+(p.gameId?' · ID '+esc(p.gameId):'')+'</div></div>'+tierBadge(p.tier)+'</div>'}).join("")+'</div>':'<div class="empty">No players on this team yet.</div>')+'</div>'+
       '<div class="panel"><h3>Recent scrims</h3>'+(sc.length?'<div class="pend">'+sc.slice().reverse().slice(0,8).map(function(x){return resultRow(x,id)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+'</div>';
@@ -1485,7 +1492,7 @@ const claude={
     var w=weeklyTeam(),last=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)}).slice(0,5);
     return seasonBanner()+'<div style="height:28px"></div>'+head("Team of the week")+(w?'<a class="lrow" href="'+teamHref(w.t)+'">'+teamMark(w.t)+'<div><b>'+esc(w.t.name)+'</b> <span class="meta">['+esc(w.t.tag)+']</span><div class="meta">+'+w.pts+' points in the last 7 days</div></div>'+tierBadge(w.t.tier)+'</a>':'<div class="empty">No scrims approved in the last 7 days.</div>')+
       '<div style="height:28px"></div>'+head("Latest results",'<a class="btn ghost sm" href="#scrim-results">All results</a>')+(last.length?'<div class="pend">'+last.map(function(x){return resultRow(x)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+
-      '<div style="height:28px"></div>'+head("Upcoming events",'<a class="btn ghost sm" href="#events">All events</a>')+'<div id="homeEvBox">'+eventsHtml(3)+'</div>';
+      '<div style="height:28px"></div>'+head("Upcoming events",'<a class="btn ghost sm" href="#events">All events</a>')+'<div id="homeEvBox">'+eventsHtml(3)+'</div>'+followingHtml()+'<div id="sponsorBox">'+sponsorStrip()+'</div>';
   }
   function upcomingEvents(){var cut=Date.now()-3*36e5;return ui.events.filter(function(e){return (e.at||0)>=cut}).sort(function(a,b){return a.at-b.at})}
   function eventsHtml(limit,adm){
@@ -1553,6 +1560,8 @@ const claude={
     try{var db=await dbp(),noop=function(){};
       db.collection("events").onSnapshot(function(s){ui.events=readSnap(s);paintPub()},noop);
       db.collection("recruits").onSnapshot(function(s){ui.recruits=readSnap(s);paintPub()},noop);
+      db.collection("sponsors").onSnapshot(function(s){ui.sponsors=readSnap(s);paintPub()},noop);
+      db.collection("ratings").onSnapshot(function(s){ui.ratings=readSnap(s);var r=route();if(r==="team"||r==="scrim-results")softRerender()},noop);
     }catch(e){pubSub=false}
   }
   function paintPub(){
@@ -1560,6 +1569,8 @@ const claude={
     var b=document.getElementById("evBox");if(b)b.innerHTML=eventsHtml(0);
     var c=document.getElementById("recBox");if(c)c.innerHTML=recruitHtml();
     var d=document.getElementById("adminEv");if(d)d.innerHTML=eventsHtml(0,true);
+    var e=document.getElementById("sponsorBox");if(e)e.innerHTML=sponsorStrip();
+    var g=document.getElementById("adminSp");if(g)g.innerHTML=sponsorAdminList();
   }
   function lfFilter(l){
     var f=ui.lf,q=f.q.trim().toLowerCase();
@@ -1711,6 +1722,98 @@ const claude={
     if(ok){try{var db=await dbp();ui.discord.lastSeason=pk;await db.collection("config").doc("discord").set({url:ui.discord.url,on:!!ui.discord.on,lastSeason:pk})}catch(e){}}
     annBusy=false;
   }
+
+  /* ---------- v4: join requests, follows, ratings, sponsors, share ---------- */
+  ui.joinIn=[];ui.joinOut=[];ui.follows=[];ui.ratings=[];ui.sponsors=[];ui.followsReady=false;
+  function myTeams(){return ui.myId?state.teams.filter(function(t){return t.ownerId===ui.myId}):[]}
+  function followed(id){return ui.follows.some(function(f){return f.teamId===id})}
+  function ratingOf(id){
+    var l=ui.ratings.filter(function(r){return r.targetTeamId===id&&r.stars>=1&&r.stars<=5});
+    if(!l.length)return null;
+    var sum=0;l.forEach(function(r){sum+=+r.stars});return {avg:sum/l.length,n:l.length};
+  }
+  function stars(n){var r=Math.round(n),o="";for(var i=1;i<=5;i++)o+=i<=r?"★":"☆";return o}
+  function teamExtras(t){
+    var h="",r=ratingOf(t.id);
+    if(r)h+='<div class="meta" title="Average rating from opponents">Sportsmanship <b style="color:var(--gold)">'+stars(r.avg)+'</b> '+r.avg.toFixed(1)+' ('+r.n+')</div>';
+    var b='<button class="btn ghost sm" data-act="share" data-id="'+esc(t.id)+'" type="button">Share</button>';
+    if(ui.myId){
+      b=(followed(t.id)?'<button class="btn sm" data-act="unfollow" data-id="'+esc(t.id)+'" type="button">Following &#10003;</button>':'<button class="btn ghost sm" data-act="follow" data-id="'+esc(t.id)+'" type="button">Follow</button>')+' '+b;
+      if(t.verified&&t.ownerId&&t.ownerId!==ui.myId){
+        var jr=ui.joinOut.filter(function(x){return x.teamId===t.id}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)})[0];
+        if(jr&&jr.status==="pending")h+='<div class="meta">Your join request is waiting for the team owner.</div>';
+        else{
+          if(jr&&jr.status==="accepted")h+='<div class="meta">Your last join request was accepted. An admin still has to verify you.</div>';
+          if(jr&&jr.status==="declined")h+='<div class="meta">Your last join request was declined.</div>';
+          b+=' <button class="btn sm" data-act="joinform" data-id="'+esc(t.id)+'" type="button">Request to join</button>';
+        }
+      }
+    }
+    return h+'<div class="acts" style="margin-top:12px">'+b+'</div><div id="joinBox"></div>';
+  }
+  function joinFormHtml(t){
+    var my=ui.profiles.find(function(x){return x.id===ui.myId});
+    return '<form class="panel" id="joinForm" data-team="'+esc(t.id)+'" style="margin-top:12px"><h3>Request to join '+esc(t.name)+'</h3><div class="f">'+
+      '<label>Nick<input name="nick" required maxlength="30" value="'+esc(my&&my.name||"")+'"></label><label>Player ID<input name="gameId" required maxlength="30"></label><label>Role<input name="role" required maxlength="20" placeholder="e.g. Entry, IGL, Sniper"></label></div>'+
+      '<div class="f one"><label>Note (optional)<input name="note" maxlength="200"></label></div><p class="err" id="joinErr" role="alert"></p>'+
+      '<div class="acts"><button class="btn" type="submit">Send request</button> <button class="btn ghost" type="button" data-act="joincancel">Cancel</button></div></form>';
+  }
+  function joinPanel(mine){
+    var ids=mine.map(function(t){return t.id});
+    var l=ui.joinIn.filter(function(x){return x.status==="pending"&&ids.indexOf(x.teamId)>-1}).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});
+    return '<div class="panel"><h3>Join requests ('+l.length+')</h3>'+(l.length?'<div class="pend">'+l.map(function(x){
+      return '<div class="pitem"><div><b>'+esc(x.nick)+'</b> <span class="meta">wants to join ['+esc(x.tag)+']</span><div class="meta">'+esc(x.role)+' &middot; ID '+esc(x.gameId)+'</div>'+(x.note?'<div class="bio">'+esc(x.note)+'</div>':'')+'</div>'+
+        '<div class="acts"><button class="btn sm" data-act="joinok" data-id="'+esc(x.id)+'" type="button">Accept</button><button class="btn danger sm" data-act="joinno" data-id="'+esc(x.id)+'" type="button">Decline</button></div></div>'}).join("")+'</div>':'<div class="empty">No pending join requests.</div>')+
+      '<p class="note">Accepting sends the player to the admins for verification and tier.</p></div>';
+  }
+  function followingHtml(){
+    if(!ui.myId||!ui.follows.length)return '';
+    var l=ui.follows.map(function(f){return teamById(f.teamId)}).filter(Boolean);
+    if(!l.length)return '';
+    return '<div style="height:28px"></div>'+head("Teams you follow")+'<div class="pend">'+l.map(function(t){var last=scrimsOf(t.id).slice(-1)[0];
+      return '<a class="lrow" href="'+teamHref(t)+'">'+teamMark(t)+'<div><b>'+esc(t.name)+'</b> <span class="meta">['+esc(t.tag)+']</span><div class="meta">'+(last?esc(last.winTag)+' beat '+esc(last.loseTag||"—")+' '+esc(last.score):'No scrims yet')+'</div></div>'+tierBadge(t.tier)+'</a>'}).join("")+'</div>';
+  }
+  function rateWidget(x){
+    if(!ui.myId)return '';
+    var mt=myTeams().map(function(t){return t.id}),target="";
+    if(mt.indexOf(x.winnerId)>-1&&x.loserId&&teamById(x.loserId))target=x.loserId;
+    else if(mt.indexOf(x.loserId)>-1&&x.winnerId&&teamById(x.winnerId))target=x.winnerId;
+    if(!target)return '';
+    var done=ui.ratings.find(function(r){return r.id===x.id+"_"+ui.myId});
+    var tt=teamById(target);
+    if(done)return '<div class="meta">You rated ['+esc(tt.tag)+'] <b style="color:var(--gold)">'+stars(done.stars)+'</b></div>';
+    return '<div class="acts"><select data-rsel="'+esc(x.id)+'" aria-label="Rate opponent"><option value="5">5 &#9733; Great</option><option value="4">4 &#9733;</option><option value="3">3 &#9733;</option><option value="2">2 &#9733;</option><option value="1">1 &#9733; Bad</option></select><button class="btn ghost sm" data-act="rate" data-id="'+esc(x.id)+'" data-target="'+esc(target)+'" type="button">Rate ['+esc(tt.tag)+']</button></div>';
+  }
+  function sponsorActive(x){var n=Date.now();return (x.from||0)<=n&&n<=(x.to||0)}
+  function sponsorStrip(){
+    var l=ui.sponsors.filter(sponsorActive);if(!l.length)return '';
+    return '<div style="height:28px"></div>'+head("Sponsors")+'<div class="sponsors">'+l.map(function(x){var u=httpsOnly(x.link);
+      var im='<img src="'+esc(logoUrl(x.img))+'" alt="'+esc(x.name)+'" loading="lazy">';
+      return (u?'<a class="sponsor" href="'+esc(u)+'" target="_blank" rel="sponsored nofollow noopener noreferrer">'+im+'</a>':'<span class="sponsor">'+im+'</span>')}).join("")+'</div><p class="note">Sponsored content.</p>';
+  }
+  function sponsorPanel(){return '<div class="panel"><h3>Sponsors</h3><form id="spForm" class="f"><label>Name<input name="name" required maxlength="40"></label><label>Link (https)<input name="link" maxlength="300" inputmode="url" placeholder="https://"></label><label>Days<input name="days" type="number" min="1" max="365" value="30" required></label><label>Banner image<input name="img" type="file" accept="image/png,image/jpeg,image/webp" required></label><button class="btn" type="submit">Add sponsor</button></form><p class="err" id="spErr" role="alert"></p><div id="adminSp">'+sponsorAdminList()+'</div></div>'}
+  function sponsorAdminList(){
+    var l=ui.sponsors.slice().sort(function(a,b){return (b.to||0)-(a.to||0)});
+    if(!l.length)return '<div class="empty">No sponsors yet.</div>';
+    return '<div class="pend">'+l.map(function(x){return '<div class="pitem"><div><b>'+esc(x.name)+'</b> <span class="meta">'+(sponsorActive(x)?'Active':'Not active')+' &middot; until '+esc(fmtDate(x.to))+'</span><div><img class="shot" src="'+esc(logoUrl(x.img))+'" alt="" loading="lazy" style="margin-top:8px"></div></div><div class="acts"><button class="btn danger sm" data-act="spdel" data-id="'+esc(x.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>';
+  }
+  /* follow alerts (while the site is open) */
+  var fw={ready:false,lfs:{},scr:{}};
+  function followCheck(){
+    if(!ui.myId||!ui.loaded||!ui.followsReady)return;
+    var F={};ui.follows.forEach(function(f){F[f.teamId]=1});
+    var any=Object.keys(F).length>0,now=Date.now(),lv=0;
+    try{lv=+localStorage.getItem("sf-lastvisit")||0}catch(e){}
+    if(!fw.ready){
+      fw.ready=true;ui.lfs.forEach(function(l){fw.lfs[l.id]=1});state.scrims.forEach(function(x){fw.scr[x.id]=1});
+      if(any&&lv){var n=state.scrims.filter(function(x){return (x.date||0)>lv&&(F[x.winnerId]||F[x.loserId])}).length;if(n)toast(n+" new result"+(n>1?"s":"")+" from teams you follow since your last visit")}
+    }else{
+      ui.lfs.forEach(function(l){if(fw.lfs[l.id])return;fw.lfs[l.id]=1;var t=teamByTag(l.tag);if(any&&t&&F[t.id]&&l.uid!==ui.myId){var m="["+t.tag+"] "+t.name+" is looking for a scrim";toast(m);bn(m)}});
+      state.scrims.forEach(function(x){if(fw.scr[x.id])return;fw.scr[x.id]=1;if(any&&(F[x.winnerId]||F[x.loserId])){var m=x.winTag+" beat "+(x.loseTag||"—")+" "+x.score;toast(m);bn(m)}});
+    }
+    try{localStorage.setItem("sf-lastvisit",String(now))}catch(e){}
+  }
+  setInterval(followCheck,6000);
   function bindNew(r){
     if(r==="admin"&&ui.unlocked)bindAdminPanels();
     var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
@@ -1724,12 +1827,31 @@ const claude={
   }
   app.addEventListener("submit",async function(e){
     var f=e.target,id=f.id;
-    if(id!=="evForm"&&id!=="recForm"&&id!=="reportForm")return;
+    if(id!=="evForm"&&id!=="recForm"&&id!=="reportForm"&&id!=="joinForm"&&id!=="spForm")return;
     e.preventDefault();
     var d=new FormData(f);
     try{
       var db=await dbp();if(!db||!ui.myId){toast("Sign in first",true);return}
-      if(id==="evForm"){
+      if(id==="joinForm"){
+        var jt=teamById(f.dataset.team),je=document.getElementById("joinErr");if(!jt||!jt.ownerId)return;
+        var nk=String(d.get("nick")||"").trim(),gi=String(d.get("gameId")||"").trim(),ro=String(d.get("role")||"").trim();
+        if(!nk||!gi||!ro){je.textContent="Fill in all fields.";return}
+        if(ui.joinOut.some(function(x){return x.teamId===jt.id&&x.status==="pending"})){je.textContent="You already have a pending request.";return}
+        try{
+          await db.collection("joinreqs").add({teamId:jt.id,teamName:jt.name,tag:jt.tag,ownerUid:jt.ownerId,uid:ui.myId,nick:nk.slice(0,30),gameId:gi.slice(0,30),role:ro.slice(0,20),note:String(d.get("note")||"").trim().slice(0,200),status:"pending",createdAt:Date.now()});
+          note(jt.ownerId,nk+" wants to join ["+jt.tag+"]. Open Team Roster to answer.");
+          toast("Request sent");var jb=document.getElementById("joinBox");if(jb)jb.innerHTML="";
+        }catch(x){je.textContent="Could not send the request. Try again in a moment."}
+      }else if(id==="spForm"){
+        var se=document.getElementById("spErr"),file=f.elements.img.files[0],lk2=String(d.get("link")||"").trim(),u2=httpsOnly(lk2);
+        if(lk2&&!u2){se.textContent="The link must start with https://";return}
+        if(!file){se.textContent="Pick an image.";return}
+        try{
+          se.textContent="";var dataImg=await resizeShot(file),aid=await uploadDataImg(dataImg),days=Math.min(365,Math.max(1,+d.get("days")||30)),n0=Date.now();
+          await db.collection("sponsors").add({name:String(d.get("name")).trim().slice(0,40),link:u2,img:aid,from:n0,to:n0+days*864e5,createdAt:n0});
+          f.reset();toast("Sponsor added");logAct("Sponsor added: "+String(d.get("name")).slice(0,40));
+        }catch(x){se.textContent=(x&&x.message)||"Could not add the sponsor."}
+      }else if(id==="evForm"){
         var at=new Date(d.get("when")).getTime();if(!isFinite(at)){toast("Pick a date",true);return}
         var lk=String(d.get("link")||"").trim(),u=httpsOnly(lk);if(lk&&!u){toast("The link must start with https://",true);return}
         await db.collection("events").add({title:String(d.get("title")).trim().slice(0,60),at:at,link:u,desc:String(d.get("desc")||"").trim().slice(0,200),by:ui.adminNick||"Admin",createdAt:Date.now()});
@@ -1749,6 +1871,40 @@ const claude={
   });
   function arm(b,label){if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent=label},4000);return false}return true}
   Object.assign(acts,{
+    share:async function(id){
+      var url=location.origin+location.pathname+"#team/"+encodeURIComponent(id),t=teamById(id);
+      try{if(navigator.share){await navigator.share({title:(t?t.name+" · ":"")+"ScrimFinder",url:url});return}}catch(e){if(e&&e.name==="AbortError")return}
+      try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(e){toast(url)}
+    },
+    follow:async function(id){try{var db=await dbp();await db.collection("follows").doc(ui.myId+"_"+id).set({uid:ui.myId,teamId:id,at:Date.now()});toast("Following")}catch(e){toast("Could not follow. Sign in and try again.",true)}},
+    unfollow:async function(id){try{var db=await dbp();await db.collection("follows").doc(ui.myId+"_"+id).delete();toast("Unfollowed")}catch(e){toast("Could not unfollow.",true)}},
+    joinform:function(id){var t=teamById(id),b=document.getElementById("joinBox");if(t&&b)b.innerHTML=joinFormHtml(t)},
+    joincancel:function(){var b=document.getElementById("joinBox");if(b)b.innerHTML=""},
+    joinok:async function(id){
+      var x=ui.joinIn.find(function(y){return y.id===id}),t=x&&teamById(x.teamId);if(!x||!t){toast("Request not found.",true);return}
+      var have=state.players.filter(function(p){return p.team===t.id}).length;
+      if(have>=7){toast("This team already has "+have+" players. A roster is 5 players + 2 substitutes at most.",true);return}
+      try{
+        var db=await dbp();
+        await db.collection("playerSubmissions").add({teamId:t.id,teamName:t.name,tag:t.tag,name:String(x.nick).slice(0,30),gameId:String(x.gameId).slice(0,30),role:String(x.role).slice(0,20),slot:have<5?"Starter":"Sub",sub:have>=5,ownerId:ui.myId,status:"pending",createdAt:Date.now()});
+        await db.collection("joinreqs").doc(id).update({status:"accepted"});
+        note(x.uid,"["+t.tag+"] accepted your join request. An admin still has to verify you.");
+        toast("Accepted. Sent to the admins for verification.");
+      }catch(e){toast("Could not accept the request.",true)}
+    },
+    joinno:async function(id){
+      var x=ui.joinIn.find(function(y){return y.id===id});if(!x)return;
+      try{var db=await dbp();await db.collection("joinreqs").doc(id).update({status:"declined"});note(x.uid,"["+x.tag+"] declined your join request.");toast("Declined")}catch(e){toast("Could not decline.",true)}
+    },
+    rate:async function(id,btn){
+      var sel=document.querySelector('[data-rsel="'+id+'"]'),st=sel?+sel.value:0,target=btn&&btn.dataset.target;
+      if(!(st>=1&&st<=5)||!target)return;
+      try{var db=await dbp();await db.collection("ratings").doc(id+"_"+ui.myId).set({scrimId:id,uid:ui.myId,targetTeamId:target,stars:st,at:Date.now()});toast("Thanks for rating")}catch(e){toast("Could not save your rating.",true)}
+    },
+    spdel:async function(id){
+      var x=ui.sponsors.find(function(y){return y.id===id});
+      try{var db=await dbp();await db.collection("sponsors").doc(id).delete();if(x&&x.img){try{var as=await claude.use("assets");if(as)await as.delete(x.img)}catch(e){}}logAct("Sponsor deleted: "+(x?x.name:id));toast("Sponsor deleted")}catch(e){toast("Could not delete.",true)}
+    },
     dcsave:async function(){
       var u=(document.getElementById("dcUrl")||{}).value||"",on=!!(document.getElementById("dcOn")||{}).checked;u=u.trim();
       if(u&&!discordOk(u)){toast("That is not a Discord webhook link",true);return}
