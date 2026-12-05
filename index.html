@@ -1897,7 +1897,8 @@ const claude={
   function penaltiesHtml(t){
     var l=(t.penalties||[]).slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
     if(!l.length)return '';
-    return '<div class="panel"><h3>Penalties</h3><div class="pend">'+l.map(function(p){return '<div class="pitem"><div><b style="color:var(--bad)">&minus;'+(+p.pts||0)+' points</b> <span class="meta">'+esc(fmtDate(p.at))+'</span><div>'+esc(p.reason)+'</div></div></div>'}).join("")+'</div></div>';
+    var tot=l.reduce(function(a,p){return a+(+p.pts||0)},0);
+    return '<div class="panel"><h3>Penalties</h3><p class="note">This team lost '+tot+' point'+(tot===1?'':'s')+' in total because of penalties.</p><div class="pend">'+l.map(function(p){return '<div class="pitem"><div><b style="color:var(--bad)">Lost '+(+p.pts||0)+' points</b> <span class="meta">'+esc(fmtDate(p.at))+'</span><div>'+esc(p.reason)+'</div></div></div>'}).join("")+'</div></div>';
   }
   function bindNew(r){
     if(r==="admin"&&ui.unlocked)bindAdminPanels();
@@ -1968,8 +1969,8 @@ const claude={
       t.points=(+t.points||0)-pts;t.penalties=(t.penalties||[]).concat([{pts:pts,reason:why,at:Date.now(),by:String(ui.adminNick||"Admin").slice(0,30)}]);
       rerender();
       await save("Penalty");
-      if(t.ownerId)note(t.ownerId,"["+t.tag+"] received a "+pts+" point penalty: "+why);
-      discord("\u26A0\uFE0F Penalty: **"+t.name+"** ["+t.tag+"] lost "+pts+" points. Reason: "+why);
+      if(t.ownerId)note(t.ownerId,"["+t.tag+"] lost "+pts+" points as a penalty. Reason: "+why);
+      discord("\u26A0\uFE0F Penalty: **"+t.name+"** ["+t.tag+"] lost "+pts+" points as a penalty. Reason: "+why);
       logAct("Penalty "+pts+" pts to ["+t.tag+"]: "+why.slice(0,100));
     },
     dupscan:function(){return dupScan()},
