@@ -936,7 +936,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+dupPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+dupPanel()+penaltyPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -1507,7 +1507,7 @@ const claude={
       '<div class="rec"><span>Wins <b>'+(+t.wins||0)+'</b></span><span>Losses <b>'+(+t.losses||0)+'</b></span><span>Win rate <b>'+wr+'%</b></span><span>Points <b>'+(+t.points||0)+'</b></span></div>'+
       (t.ownerNick?'<div class="meta">Owner: '+(t.ownerId?'<a href="#profile/'+encodeURIComponent(t.ownerId)+'">'+esc(t.ownerNick)+'</a>':esc(t.ownerNick))+'</div>':'')+seasonBadges(id)+vTag(t)+
       teamExtras(t)+(ui.myId?'<div class="acts" style="margin-top:12px"><a class="btn ghost sm" href="#report/team/'+encodeURIComponent(id)+'">Report this team</a></div>':'')+'</article>'+
-      '<div class="panel"><h3>Points trend</h3>'+spark(series)+'<p class="note">Built from approved scrim results.</p></div>'+
+      penaltiesHtml(t)+'<div class="panel"><h3>Points trend</h3>'+spark(series)+'<p class="note">Built from approved scrim results.</p></div>'+
       '<div class="panel"><h3>Roster ('+pl.length+')</h3>'+(pl.length?'<div class="pend">'+pl.map(function(p){return '<div class="pitem"><div><b>'+esc(p.name)+'</b>'+(p.sub?' <span class="meta">Substitute</span>':'')+'<div class="meta">'+(p.role?esc(p.role):'')+(p.gameId?' · ID '+esc(p.gameId):'')+'</div></div>'+tierBadge(p.tier)+'</div>'}).join("")+'</div>':'<div class="empty">No players on this team yet.</div>')+'</div>'+
       '<div class="panel"><h3>Recent scrims</h3>'+(sc.length?'<div class="pend">'+sc.slice().reverse().slice(0,8).map(function(x){return resultRow(x,id)}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>')+'</div>';
   }
@@ -1636,6 +1636,7 @@ const claude={
       if(x.winnerId&&teamById(x.winnerId)){var a=g(x.winnerId);a.pts+=(+x.winDelta||0);a.w++}
       if(x.loserId&&teamById(x.loserId)){var b=g(x.loserId);b.pts-=(+x.loseDelta||0);b.l++}
     });
+    if(key!=="all")state.teams.forEach(function(t){(t.penalties||[]).forEach(function(p){if(seasonKey(p.at||0)===key)g(t.id).pts-=(+p.pts||0)})});
     return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.pts-a.pts||b.w-a.w||String(teamById(a.id).name).localeCompare(String(teamById(b.id).name))});
   }
   function seasonKeys(){
@@ -1884,6 +1885,20 @@ const claude={
     });
     ui.dup={busy:false,groups:groups,possible:possible};paintDup();
   }
+
+  /* ---------- admin: point penalties with a public reason ---------- */
+  function penaltyPanel(){
+    var opts=state.teams.slice().sort(function(a,b){return String(a.tag).localeCompare(String(b.tag))}).map(function(t){return '<option value="'+esc(t.id)+'">['+esc(t.tag)+'] '+esc(t.name)+' ('+(+t.points||0)+' pts)</option>'}).join("");
+    return '<div class="panel"><h3>Point penalty</h3><p class="note">Removes points from a team and records the reason on its team page. The team owner is notified. Points can go below zero.</p>'+
+      '<div class="f"><label>Team<select id="penTeam">'+opts+'</select></label><label>Points to remove<input id="penPts" type="number" min="1" max="1000" value="100"></label></div>'+
+      '<div class="f one"><label>Reason (shown publicly)<input id="penWhy" maxlength="160" placeholder="e.g. Sent the same screenshot for more than one scrim"></label></div>'+
+      '<p class="err" id="penErr" role="alert"></p><div class="acts"><button class="btn danger" type="button" data-act="penalty">Apply penalty</button></div></div>';
+  }
+  function penaltiesHtml(t){
+    var l=(t.penalties||[]).slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
+    if(!l.length)return '';
+    return '<div class="panel"><h3>Penalties</h3><div class="pend">'+l.map(function(p){return '<div class="pitem"><div><b style="color:var(--bad)">&minus;'+(+p.pts||0)+' points</b> <span class="meta">'+esc(fmtDate(p.at))+'</span><div>'+esc(p.reason)+'</div></div></div>'}).join("")+'</div></div>';
+  }
   function bindNew(r){
     if(r==="admin"&&ui.unlocked)bindAdminPanels();
     var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
@@ -1943,6 +1958,20 @@ const claude={
   });
   function arm(b,label){if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Sure?";setTimeout(function(){b.dataset.arm="";b.textContent=label},4000);return false}return true}
   Object.assign(acts,{
+    penalty:async function(id,b){
+      var t=state.teams.find(function(x){return x.id===(document.getElementById("penTeam")||{}).value}),pts=Math.floor(+(document.getElementById("penPts")||{}).value),why=String((document.getElementById("penWhy")||{}).value||"").trim().slice(0,160),er=document.getElementById("penErr");
+      if(!t){er.textContent="Pick a team.";return}
+      if(!(pts>=1&&pts<=1000)){er.textContent="Points must be between 1 and 1000.";return}
+      if(!why){er.textContent="Write the reason.";return}
+      er.textContent="";
+      if(b&&!arm(b,b.textContent))return;
+      t.points=(+t.points||0)-pts;t.penalties=(t.penalties||[]).concat([{pts:pts,reason:why,at:Date.now(),by:String(ui.adminNick||"Admin").slice(0,30)}]);
+      rerender();
+      await save("Penalty");
+      if(t.ownerId)note(t.ownerId,"["+t.tag+"] received a "+pts+" point penalty: "+why);
+      discord("\u26A0\uFE0F Penalty: **"+t.name+"** ["+t.tag+"] lost "+pts+" points. Reason: "+why);
+      logAct("Penalty "+pts+" pts to ["+t.tag+"]: "+why.slice(0,100));
+    },
     dupscan:function(){return dupScan()},
     dupdel:async function(id,b){
       if(!ui.dup||!ui.dup.groups.length)return;
