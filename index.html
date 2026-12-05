@@ -342,6 +342,19 @@ nav a[aria-current="page"]{background:linear-gradient(135deg,var(--accent),var(-
 .toast{border-radius:999px;box-shadow:var(--shadow)}
 footer{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .panel>h3.ph{border-radius:10px}
+
+.ovg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:6px 0 14px}
+.ovt{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;padding:10px 12px;background:rgba(127,127,127,.06)}
+.ovt b{display:block;font-size:22px;line-height:1.1}.ovt span{font-size:12px;color:var(--muted)}
+.ovt.hot b{color:var(--bad)}
+.ovbars{width:100%;height:64px;display:block}.ovbars rect{fill:var(--accent)}
+.ovrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(127,127,127,.15);font-size:14px}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed rgba(127,127,127,.35);border-radius:10px}
+.bulk label{display:flex;gap:6px;align-items:center;font-size:13px}
+.pitem>input.bk{width:18px;height:18px;flex:none;align-self:center}
+.pitem[hidden],tr[hidden]{display:none!important}
+select.rsn{max-width:170px}
+[data-count]:not([data-count="0"])::after{content:attr(data-count);display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 </style>
 </head><body>
 <header class="bar"><div class="wrap">
@@ -849,10 +862,10 @@ const claude={
     if(ui.pendingState==="error")return '<p class="note">The registration inbox is unavailable. Open this page as its owner to review registrations.</p>';
     if(ui.pendingState==="loading")return '<p class="note">Loading registrations…</p>';
     if(!ui.pending.length)return '<div class="empty">No pending registrations.</div>';
-    return '<div class="pend">'+ui.pending.map(function(r){
-      return '<div class="pitem">'+(validPng(r.logo)?'<img class="logo-img" src="'+r.logo+'" alt="Logo">':'')+'<div><b>'+esc(r.name)+'</b> <span class="meta">['+esc(r.tag)+'] · '+esc(r.country)+'</span><div class="meta">Registered by '+esc(r.ownerNick||"unknown")+'</div></div>'+
+    return bulkBar("t")+'<div class="pend">'+ui.pending.map(function(r){
+      return '<div class="pitem"><input type="checkbox" class="bk" data-bk="'+esc(r.id)+'" aria-label="Select">'+(validPng(r.logo)?'<img class="logo-img" src="'+r.logo+'" alt="Logo">':'')+'<div><b>'+esc(r.name)+'</b> <span class="meta">['+esc(r.tag)+'] · '+esc(r.country)+'</span><div class="meta">Registered by '+esc(r.ownerNick||"unknown")+'</div></div>'+
         '<div class="acts"><select data-ptierpick="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("Tierless",TEAM_TIERS)+'</select>'+
-        '<button class="btn sm" data-verify="'+esc(r.id)+'" type="button">Verify</button>'+
+        '<button class="btn sm" data-verify="'+esc(r.id)+'" type="button">Verify</button>'+reasonSel(r.id)+
         '<button class="btn danger sm" data-reject="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
   }
   function verifiedPanel(){
@@ -864,14 +877,14 @@ const claude={
     if(ui.pendingPState==="error")return '<p class="note">The player inbox is unavailable. Open this page as its owner to review players.</p>';
     if(ui.pendingPState==="loading")return '<p class="note">Loading players…</p>';
     if(!ui.pendingP.length)return '<div class="empty">No pending players.</div>';
-    return '<div class="pend">'+ui.pendingP.map(function(r){
+    return bulkBar("p")+'<div class="pend">'+ui.pendingP.map(function(r){
       var t=state.teams.find(function(x){return x.id===r.teamId});
       var bad=!r.self&&(!t||t.ownerId!==r.ownerId);
-      return '<div class="pitem"><div><b>'+esc(r.name)+'</b> <span class="meta">ID '+esc(r.gameId)+' · '+esc(r.role||"no role")+(r.sub?' · SUB':(r.slot?' · STARTER':''))+'</span>'+
+      return '<div class="pitem"><input type="checkbox" class="bk" data-bk="'+esc(r.id)+'" aria-label="Select"><div><b>'+esc(r.name)+'</b> <span class="meta">ID '+esc(r.gameId)+' · '+esc(r.role||"no role")+(r.sub?' · SUB':(r.slot?' · STARTER':''))+'</span>'+
         '<div class="meta">'+(r.self?'SELF-REGISTERED · team: '+esc(r.teamName||"none")+(r.tag?' ['+esc(r.tag)+']':''):esc(r.teamName)+' ['+esc(r.tag)+'] · owner '+esc(t&&t.ownerNick?t.ownerNick:"unknown"))+'</div>'+
         (bad?'<div class="err">Sender does not own this team</div>':'')+'</div>'+
         '<div class="acts"><select data-pptier="'+esc(r.id)+'" aria-label="Tier for '+esc(r.name)+'">'+tierOpts("Tierless",PLAYER_TIERS)+'</select>'+
-        '<button class="btn sm" data-vplayer="'+esc(r.id)+'" type="button">Verify Player</button>'+
+        '<button class="btn sm" data-vplayer="'+esc(r.id)+'" type="button">Verify Player</button>'+reasonSel(r.id)+
         '<button class="btn danger sm" data-rplayer="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
   }
   function ocrBlock(r){
@@ -910,14 +923,14 @@ const claude={
     if(ui.pendingSState==="error")return '<p class="note">The scrim inbox is unavailable. Open this page as its owner to review scrims.</p>';
     if(ui.pendingSState==="loading")return '<p class="note">Loading scrims…</p>';
     if(!ui.pendingS.length)return '<div class="empty">No pending scrims.</div>';
-    return '<div class="pend">'+ui.pendingS.map(function(r){
+    return bulkBar("s")+'<div class="pend">'+ui.pendingS.map(function(r){
       var w=findTeamByTag(r.winTag),l=findTeamByTag(r.loseTag);
       var warn=!w?'<div class="err">Unknown winner tag.</div>':(l&&w.id===l.id?'<div class="err">Same team on both sides.</div>':(!l?'<div class="meta">Loser not registered: only the winner gets points.</div>':''));
       var dup=dupShot(r),dm=sameMatchDone(r);
       warn+=(dup?'<div class="err">Duplicate: '+esc(dup)+'</div>':'')+(dm?'<div class="err">Same teams and score were already approved in the last 48 hours.</div>':'');
-      return '<div class="pitem"><div><b>'+esc(r.winTag)+'</b> beat <b>'+esc(r.loseTag)+'</b> · '+esc(r.score)+warn+'</div>'+
+      return '<div class="pitem"><input type="checkbox" class="bk" data-bk="'+esc(r.id)+'" aria-label="Select"><div><b>'+esc(r.winTag)+'</b> beat <b>'+esc(r.loseTag)+'</b> · '+esc(r.score)+warn+'</div>'+
         (validShot(r.ss)?'<img class="shot" data-shot src="'+r.ss+'" alt="Screenshot">':'')+ocrBlock(r)+
-        '<div class="acts"><button class="btn sm" data-sok="'+esc(r.id)+'" type="button">Approve</button><button class="btn danger sm" data-sno="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
+        '<div class="acts"><button class="btn sm" data-sok="'+esc(r.id)+'" type="button">Approve</button>'+reasonSel(r.id)+'<button class="btn danger sm" data-sno="'+esc(r.id)+'" type="button">Reject</button></div></div>'}).join("")+'</div>';
   }
   function approvedScrimsPanel(){
     var l=state.scrims.slice().sort(function(a,b){return (b.date||0)-(a.date||0)});
@@ -940,10 +953,10 @@ const claude={
   }
   function adminView(){
     var teamOpts='<option value="">No team</option>'+state.teams.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'}).join("");
-    return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+
+    return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+admOverview()+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+dupPanel()+penaltyPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+suspiciousPanel()+teamFilePanel()+dupPanel()+penaltyPanel()+backupPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -1021,7 +1034,7 @@ const claude={
   }
   function paintPending(){
     var box=document.getElementById("pendingBox");if(!box)return;
-    box.innerHTML=pendingHtml();
+    box.innerHTML=pendingHtml();bulkBind(box,"t");
     box.querySelectorAll("[data-verify]").forEach(function(b){b.addEventListener("click",async function(){
       var id=b.dataset.verify, r=ui.pending.find(function(x){return x.id===id});
       if(!r){toast("Registration not found. Reload the page and try again.",true);return}
@@ -1037,12 +1050,12 @@ const claude={
       try{await removeSub("submissions",id)}catch(e){toast("Team verified, but the registration could not be removed from the inbox.",true)}
     })});
     box.querySelectorAll("[data-reject]").forEach(function(b){b.addEventListener("click",async function(){
-      try{await removeSub("submissions",b.dataset.reject);toast("Registration rejected")}catch(e){toast("Could not reject the registration.",true)}
+      try{await rejectSub("t",b.dataset.reject,reasonOf(box,b.dataset.reject));toast("Registration rejected")}catch(e){toast("Could not reject the registration.",true)}
     })});
   }
   function paintPendingPlayers(){
     var box=document.getElementById("pendingPBox");if(!box)return;
-    box.innerHTML=pendingPlayersHtml();
+    box.innerHTML=pendingPlayersHtml();bulkBind(box,"p");
     box.querySelectorAll("[data-vplayer]").forEach(function(b){b.addEventListener("click",async function(){
       var id=b.dataset.vplayer, r=ui.pendingP.find(function(x){return x.id===id});
       if(!r){toast("Player request not found. Reload the page and try again.",true);return}
@@ -1057,13 +1070,13 @@ const claude={
       try{await removeSub("playerSubmissions",id)}catch(e){toast("Player verified, but the request could not be removed from the inbox.",true)}
     })});
     box.querySelectorAll("[data-rplayer]").forEach(function(b){b.addEventListener("click",async function(){
-      try{await removeSub("playerSubmissions",b.dataset.rplayer);toast("Player rejected")}catch(e){toast("Could not reject the player.",true)}
+      try{await rejectSub("p",b.dataset.rplayer,reasonOf(box,b.dataset.rplayer));toast("Player rejected")}catch(e){toast("Could not reject the player.",true)}
     })});
   }
 
   function paintPendingScrims(){
     var box=document.getElementById("pendingSBox");if(!box)return;
-    box.innerHTML=pendingScrimsHtml();
+    box.innerHTML=pendingScrimsHtml();bulkBind(box,"s");
     box.querySelectorAll("[data-shot]").forEach(function(im){im.addEventListener("click",function(){im.classList.toggle("big")})});
     box.querySelectorAll("[data-socr]").forEach(function(b){b.addEventListener("click",async function(){
       var r=ui.pendingS.find(function(x){return x.id===b.dataset.socr});if(!r||!validShot(r.ss))return;
@@ -1104,7 +1117,7 @@ const claude={
       try{await removeSub("scrimSubmissions",id)}catch(e){toast("Scrim approved, but the request could not be removed from the inbox.",true)}
     })});
     box.querySelectorAll("[data-sno]").forEach(function(b){b.addEventListener("click",async function(){
-      try{await removeSub("scrimSubmissions",b.dataset.sno);toast("Scrim rejected")}catch(e){toast("Could not reject the scrim.",true)}
+      try{await rejectSub("s",b.dataset.sno,reasonOf(box,b.dataset.sno));toast("Scrim rejected")}catch(e){toast("Could not reject the scrim.",true)}
     })});
   }
   function openOwnerEditor(teamId){
@@ -1173,7 +1186,7 @@ const claude={
         liveUnsubs.push(db.collection("matches").onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
         liveUnsubs.push(db.collection("tickets").onSnapshot(function(s){ui.tickets=readSnap(s);livePaint()},noop));
         liveUnsubs.push(db.collection("reports").onSnapshot(function(s){ui.reports=readSnap(s);var a=document.getElementById("adminRep");if(a){a.innerHTML=reportsHtml();var h=a.parentNode.querySelector("h3");if(h)h.textContent="Reports ("+ui.reports.filter(function(r){return r.status!=="done"}).length+" open)"}},noop));
-        liveUnsubs.push(db.collection("config").onSnapshot(function(s){var d=readSnap(s).find(function(x){return x.id==="discord"});if(d)ui.discord={url:String(d.url||""),on:!!d.on,lastSeason:String(d.lastSeason||"")};var a=document.getElementById("adminDc");if(a&&!a.contains(document.activeElement))a.innerHTML=discordHtml();setTimeout(seasonAnnounce,3000)},noop));
+        liveUnsubs.push(db.collection("config").onSnapshot(function(s){var d=readSnap(s).find(function(x){return x.id==="discord"});if(d)ui.discord={url:String(d.url||""),on:!!d.on,lastSeason:String(d.lastSeason||"")};var a=document.getElementById("adminDc");if(a&&!a.contains(document.activeElement))a.innerHTML=discordHtml();setTimeout(function(){seasonAnnounce();adminDigest()},3000)},noop));
         liveUnsubs.push(db.collection("adminlog").onSnapshot(function(s){ui.adminlog=readSnap(s);var a=document.getElementById("adminLog");if(a)a.innerHTML=adminLogHtml()},noop));
       }else{
         liveUnsubs.push(db.collection("matches").where("fromUid","==",me).onSnapshot(function(s){mA=readSnap(s);mergeM()},noop));
@@ -1614,7 +1627,7 @@ const claude={
   function lfBar(){
     return '<div class="tools" id="lfBar"><input id="lfQ" type="search" placeholder="Search tag, team or nick" value="'+esc(ui.lf.q)+'" aria-label="Search listings"><select id="lfT" aria-label="Tier"><option value="">All tiers</option>'+TEAM_TIERS.concat(["Unregistered"]).map(function(t){return '<option'+(ui.lf.tier===t?' selected':'')+'>'+t+'</option>'}).join("")+'</select><select id="lfH" aria-label="Time"><option value="">Any time</option>'+HOURS.map(function(h){return '<option'+(ui.lf.time===h?' selected':'')+'>'+h+'</option>'}).join("")+'</select></div>';
   }
-  var ADM_OPEN=/^(pending|reports)/i;
+  var ADM_OPEN=/^(overview|pending|reports)/i;
   function admKey(h){return String(h.textContent||"").replace(/\s*\(.*$/,"").trim().toLowerCase()}
   function bindAdminPanels(){
     ui.admOpen=ui.admOpen||{};
@@ -1932,8 +1945,205 @@ const claude={
     document.addEventListener("visibilitychange",function(){if(!document.hidden)presTick()});
   }
   startPresence();
+
+  /* ---------- Admin tools: overview, bulk actions, reject reasons, search, suspicious activity, team file, backup, digest ---------- */
+  var REASONS=["Screenshot is unclear","Same screenshot already used","Wrong team tag or score","Incorrect information","Duplicate request","Other"];
+  function reasonSel(id){return '<select class="rsn" data-reason="'+esc(id)+'" aria-label="Reject reason"><option value="">Reason (optional)</option>'+REASONS.map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select>'}
+  function reasonOf(box,id){var e=box.querySelector('[data-reason="'+id+'"]');return e?e.value:""}
+  var SUBK={t:{coll:"submissions",list:function(){return ui.pending},box:"pendingBox",ok:"data-verify",what:"registration"},
+            p:{coll:"playerSubmissions",list:function(){return ui.pendingP},box:"pendingPBox",ok:"data-vplayer",what:"player request"},
+            s:{coll:"scrimSubmissions",list:function(){return ui.pendingS},box:"pendingSBox",ok:"data-sok",what:"scrim result"}};
+  ui.bk={t:{},p:{},s:{}};ui.admQ="";ui.digestDone={};
+  async function rejectSub(k,id,reason){
+    var m=SUBK[k],r=m.list().find(function(x){return x.id===id});
+    await removeSub(m.coll,id);
+    if(!r)return;
+    var what=k==="t"?'"'+String(r.name||"").slice(0,40)+'"':k==="p"?String(r.name||"").slice(0,30):String(r.winTag||"")+" vs "+String(r.loseTag||"");
+    if(r.ownerId)note(r.ownerId,"Your "+m.what+" ("+what+") was rejected."+(reason?" Reason: "+reason:""));
+    logAct("Rejected "+m.what+" "+what+(reason?": "+reason:""));
+  }
+  function bulkBar(k){
+    return '<div class="bulk" data-bulkbar="'+k+'"><label><input type="checkbox" data-bkall="'+k+'"> Select all</label>'+
+      '<button class="btn sm" type="button" data-bulk="'+k+':ok">Approve selected</button>'+
+      '<select class="rsn" data-bkreason="'+k+'" aria-label="Reject reason for selected"><option value="">Reason (optional)</option>'+REASONS.map(function(x){return '<option>'+esc(x)+'</option>'}).join("")+'</select>'+
+      '<button class="btn danger sm" type="button" data-bulk="'+k+':no">Reject selected</button><span class="meta" data-bkn></span></div>';
+  }
+  function bulkBind(box,k){
+    var sel=ui.bk[k],ids={};SUBK[k].list().forEach(function(x){ids[x.id]=1});
+    Object.keys(sel).forEach(function(id){if(!ids[id])delete sel[id]});
+    function cnt(){var n=Object.keys(sel).length,e=box.querySelector("[data-bkn]");if(e)e.textContent=n?n+" selected":"";var a=box.querySelector("[data-bkall]");if(a)a.checked=n>0&&n===Object.keys(ids).length}
+    box.querySelectorAll("[data-bk]").forEach(function(c){
+      c.checked=!!sel[c.dataset.bk];
+      c.addEventListener("change",function(){if(c.checked)sel[c.dataset.bk]=1;else delete sel[c.dataset.bk];cnt()});
+    });
+    var all=box.querySelector("[data-bkall]");
+    if(all)all.addEventListener("change",function(){
+      box.querySelectorAll("[data-bk]").forEach(function(c){c.checked=all.checked;if(all.checked)sel[c.dataset.bk]=1;else delete sel[c.dataset.bk]});cnt();
+    });
+    box.querySelectorAll("[data-bulk]").forEach(function(b){b.addEventListener("click",function(){
+      var a=b.dataset.bulk.split(":");bulkRun(a[0],a[1],b,(box.querySelector("[data-bkreason]")||{}).value||"");
+    })});
+    cnt();admFilter();admStats();
+  }
+  function sleep(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+  async function waitGone(k,id,ms){
+    var t=Date.now();
+    while(Date.now()-t<ms){if(!SUBK[k].list().some(function(x){return x.id===id}))return true;await sleep(100)}
+    return false;
+  }
+  async function bulkRun(k,mode,b,reason){
+    if(ui.bulkBusy)return;
+    var m=SUBK[k],ids=Object.keys(ui.bk[k]).filter(function(id){return m.list().some(function(x){return x.id===id})});
+    if(!ids.length){toast("Select at least one first.",true);return}
+    if(!arm(b,b.textContent+" ("+ids.length+")"))return;
+    ui.bulkBusy=true;var done=0,fail=0;
+    try{
+      for(var i=0;i<ids.length;i++){
+        var id=ids[i];
+        if(mode==="no"){try{await rejectSub(k,id,reason);done++}catch(e){fail++}}
+        else{
+          var box=document.getElementById(m.box),btn=box&&box.querySelector("["+m.ok+'="'+id+'"]');
+          if(!btn){fail++;continue}
+          btn.click();
+          if(await waitGone(k,id,6000)){done++;await sleep(300)}else fail++;
+        }
+        delete ui.bk[k][id];
+      }
+    }finally{ui.bulkBusy=false}
+    toast((mode==="no"?"Rejected ":"Approved ")+done+(fail?" · "+fail+" skipped (check the warnings)":""),!!fail&&!done);
+    logAct("Bulk "+(mode==="no"?"reject":"approve")+" "+m.what+": "+done+" done"+(fail?", "+fail+" skipped":""));
+  }
+  function admFilter(){
+    var q=String(ui.admQ||"").toLowerCase().trim();
+    app.querySelectorAll(":scope > .panel").forEach(function(pn){
+      if(pn.id==="admOv")return;
+      pn.querySelectorAll(".pitem, tbody tr").forEach(function(el){el.hidden=!!q&&el.textContent.toLowerCase().indexOf(q)<0});
+    });
+  }
+  function dayKey(ts){var d=new Date(ts);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()}
+  function admStats(){
+    var n=(ui.pending||[]).length,pp=(ui.pendingP||[]).length,ps=(ui.pendingS||[]).length;
+    [["ovT",n],["ovP",pp],["ovS",ps]].forEach(function(a){var e=document.getElementById(a[0]);if(e){e.textContent=a[1];e.parentNode.classList.toggle("hot",a[1]>0)}});
+    var on=document.getElementById("ovOn"),ln=document.getElementById("liveN");if(on&&ln)on.textContent=ln.textContent;
+    var tot=ui.unlocked?n+pp+ps:0;
+    document.querySelectorAll('#nav .ngrp.adm > button, #nav a[href="#admin"]').forEach(function(e){e.setAttribute("data-count",String(tot>99?"99+":tot))});
+  }
+  function admOverview(){
+    var now=Date.now(),day=864e5,wk=0,c={},act={};
+    state.scrims.forEach(function(x){
+      var a=x.date||0;if(now-a<7*day)wk++;
+      c[dayKey(a)]=(c[dayKey(a)]||0)+1;
+      if(now-a<30*day)[x.winnerId,x.loserId].forEach(function(id){if(id&&teamById(id))act[id]=(act[id]||0)+1});
+    });
+    var vals=[];for(var i=13;i>=0;i--)vals.push(c[dayKey(now-i*day)]||0);
+    var mx=Math.max.apply(null,vals.concat([1])),W=280,H=60,bw=W/vals.length;
+    var bars='<svg class="ovbars" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Approved scrims per day, last 14 days">'+vals.map(function(v,i){var h=Math.max(v?3:1,v/mx*(H-4));return '<rect x="'+(i*bw+1.5).toFixed(1)+'" y="'+(H-h).toFixed(1)+'" width="'+(bw-3).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2"><title>'+v+'</title></rect>'}).join("")+'</svg>';
+    var top=Object.keys(act).sort(function(a,b){return act[b]-act[a]}).slice(0,5).map(function(id){var t=teamById(id);return '<div class="ovrow"><span>'+esc(t.name)+' <span class="meta">['+esc(t.tag)+']</span></span><b>'+act[id]+'</b></div>'}).join("");
+    var tile=function(id,v,l){return '<div class="ovt"><b id="'+id+'">'+v+'</b><span>'+l+'</span></div>'};
+    return '<div class="panel" id="admOv"><h3>Overview</h3>'+
+      '<div class="ovg">'+tile("ovT",ui.pending.length,"Teams waiting")+tile("ovP",ui.pendingP.length,"Players waiting")+tile("ovS",ui.pendingS.length,"Scrims waiting")+
+      tile("ovOn",(document.getElementById("liveN")||{}).textContent||"1","Online now")+tile("ovTe",state.teams.length,"Teams")+tile("ovPl",state.players.length,"Players")+tile("ovSc",state.scrims.length,"Approved scrims")+tile("ovWk",wk,"Scrims this week")+'</div>'+
+      '<label>Search the admin page<input id="adminQ" type="search" placeholder="Team, player, tag, owner, score…" autocomplete="off" value="'+esc(ui.admQ)+'"></label>'+
+      '<h4 style="margin:16px 0 4px">Approved scrims per day (last 14 days)</h4>'+bars+
+      '<h4 style="margin:16px 0 4px">Most active teams (last 30 days)</h4>'+(top||'<p class="note">No scrims in the last 30 days.</p>')+'</div>';
+  }
+  function admBind(){
+    var q=document.getElementById("adminQ");
+    if(q)q.addEventListener("input",function(){ui.admQ=q.value;admFilter()});
+    var tf=document.getElementById("tfSel");
+    if(tf)tf.addEventListener("change",function(){var b=document.getElementById("tfBox");if(b)b.innerHTML=teamFileHtml(tf.value)});
+    admFilter();admStats();
+  }
+  setInterval(function(){try{admStats()}catch(e){}},4000);
+
+  function suspiciousList(){
+    var now=Date.now(),day=864e5,out=[],c24={},pr={};
+    state.scrims.forEach(function(x){
+      var a=x.date||0;
+      if(now-a<day)[x.winnerId,x.loserId].forEach(function(id){if(id)c24[id]=(c24[id]||0)+1});
+      if(now-a<7*day&&x.winnerId&&x.loserId){var k=[x.winnerId,x.loserId].sort().join("|");pr[k]=(pr[k]||0)+1}
+    });
+    Object.keys(c24).forEach(function(id){var t=teamById(id);if(t&&c24[id]>=5)out.push(esc(t.name)+" ["+esc(t.tag)+"] has "+c24[id]+" approved scrims in the last 24 hours.")});
+    Object.keys(pr).forEach(function(k){if(pr[k]<3)return;var a=k.split("|"),x=teamById(a[0]),y=teamById(a[1]);if(x&&y)out.push(esc(x.name)+" and "+esc(y.name)+" played each other "+pr[k]+" times in the last 7 days.")});
+    return out;
+  }
+  function suspiciousPanel(){
+    var l=suspiciousList();
+    return '<div class="panel"><h3>Suspicious activity ('+l.length+')</h3>'+(l.length?'<div class="pend">'+l.map(function(x){return '<div class="pitem"><div class="err">'+x+'</div></div>'}).join("")+'</div><p class="note">Look at these teams\' approved scrims and screenshots. Penalties can be given from the Penalty panel.</p>':'<div class="empty">Nothing unusual: no team has 5 or more scrims in 24 hours, and no pair has played 3 or more times this week.</div>')+'</div>';
+  }
+
+  function teamFileHtml(id){
+    var t=teamById(id);if(!t)return '<p class="note">Pick a team to see its file.</p>';
+    var r=ratingOf(t.id),pen=(t.penalties||[]),tot=0;pen.forEach(function(p){tot+=(+p.pts||0)});
+    var reps=ui.reports.filter(function(x){return x.targetId===t.id||String(x.label||"").toLowerCase().indexOf(String(t.name||"").toLowerCase())>=0&&String(t.name||"").length>2});
+    var sc=scrimsOf(t.id).slice(-10).reverse();
+    return '<div class="pitem" style="flex-direction:column;align-items:stretch">'+
+      '<div><b>'+esc(t.name)+'</b> <span class="meta">['+esc(t.tag)+'] · '+esc(t.region||"")+' · '+esc(t.tier||"Tierless")+(t.verified?' · Verified':' · Not verified')+'</span></div>'+
+      '<div class="meta">Owner: '+esc(t.ownerNick||"none")+' · Record '+(+t.wins||0)+"W / "+(+t.losses||0)+"L · "+(+t.points||0)+' pts · '+scrimsOf(t.id).length+' approved scrims</div>'+
+      '<div class="meta">Rating: '+(r?stars(r.avg)+" "+r.avg.toFixed(1)+" ("+r.n+" votes)":"no votes yet")+'</div>'+
+      '<div class="meta">Penalties: '+(pen.length?pen.length+" · "+tot+" points lost":"none")+'</div>'+
+      (pen.length?pen.map(function(p){return '<div class="meta">&minus;'+(+p.pts||0)+' · '+esc(p.reason||"")+' · '+fmtDate(p.at)+' · '+esc(p.by||"")+'</div>'}).join(""):"")+
+      '<div class="meta" style="margin-top:6px"><b>Reports ('+reps.length+')</b></div>'+
+      (reps.length?reps.slice(0,6).map(function(x){return '<div class="meta">'+esc(x.type||"")+' · '+esc(x.reason||"")+' · '+(x.status==="done"?"closed":"open")+'</div>'}).join(""):'<div class="meta">none</div>')+
+      '<div class="meta" style="margin-top:6px"><b>Recent scrims</b></div>'+
+      (sc.length?sc.map(function(x){return '<div class="meta">'+fmtDate(x.date)+' · '+esc(x.winTag)+' beat '+esc(x.loseTag||"—")+' · '+esc(x.score)+' · '+(x.winnerId===t.id?'+'+(+x.winDelta||0):'&minus;'+(+x.loseDelta||0))+'</div>'}).join(""):'<div class="meta">none</div>')+'</div>';
+  }
+  function teamFilePanel(){
+    return '<div class="panel"><h3>Team file</h3><label>Team<select id="tfSel"><option value="">Pick a team…</option>'+state.teams.slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name))}).map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ['+esc(t.tag)+']</option>'}).join("")+'</select></label><div id="tfBox"><p class="note">Pick a team to see its record, owner, penalties, rating, reports and recent scrims.</p></div></div>';
+  }
+
+  function backupPanel(){
+    return '<div class="panel"><h3>Backup</h3><p class="note">Download a copy of all teams, players, approved scrims and the blacklist. Screenshots and logos stay in the database; the backup only keeps the links to them. Restoring replaces the current teams, players, scrims and blacklist with the file\'s contents.</p>'+
+      '<div class="acts"><button class="btn sm" type="button" data-act="bkdl">Download backup</button></div>'+
+      '<div class="f" style="margin-top:12px"><label>Restore from a backup file<input type="file" id="bkFile" accept="application/json,.json"></label>'+
+      '<button class="btn danger sm" type="button" data-act="bkrestore">Restore</button></div></div>';
+  }
+  function bkSave(name,text){
+    var a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000);
+  }
+  function bkClean(arr){
+    if(!Array.isArray(arr))return null;
+    var out=[];
+    for(var i=0;i<arr.length;i++){var x=arr[i];if(!x||typeof x!=="object"||Array.isArray(x)||typeof x.id!=="string"||!x.id||x.id.length>80||x.id.indexOf("/")>=0)return null;out.push(x)}
+    return out.length>5000?null:out;
+  }
+  Object.assign(acts,{
+    bkdl:function(){
+      var d=new Date(),o={app:"scrimfinder-backup",version:1,createdAt:d.getTime(),teams:state.teams,players:state.players,scrims:state.scrims,blacklist:state.blacklist};
+      bkSave("scrimfinder-backup-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".json",JSON.stringify(o));
+      logAct("Downloaded a backup");toast("Backup downloaded");
+    },
+    bkrestore:async function(id,b){
+      var f=(document.getElementById("bkFile")||{}).files;f=f&&f[0];
+      if(!f){toast("Choose a backup file first.",true);return}
+      if(f.size>20*1024*1024){toast("That file is too large.",true);return}
+      var o;try{o=JSON.parse(await f.text())}catch(e){toast("That is not a valid backup file.",true);return}
+      if(!o||o.app!=="scrimfinder-backup"){toast("That file is not a ScrimFinder backup.",true);return}
+      var t=bkClean(o.teams),p=bkClean(o.players),s=bkClean(o.scrims),bl=bkClean(o.blacklist);
+      if(!t||!p||!s||!bl){toast("The backup is damaged or has invalid entries. Nothing was changed.",true);return}
+      if(!arm(b,b.textContent))return;
+      var had={};state.scrims.forEach(function(x){if(x.ssId)had[x.id]=x.ssId});
+      s.forEach(function(x){if(!x.ssId&&had[x.id])x.ssId=had[x.id]});
+      state.teams=t;state.players=p;state.scrims=s;state.blacklist=bl;
+      rerender();
+      await save("Backup restored");
+      logAct("Restored a backup from "+fmtDate(o.createdAt)+": "+t.length+" teams, "+p.length+" players, "+s.length+" scrims");
+    }
+  });
+
+  async function adminDigest(){
+    if(!ui.unlocked||!ui.discord.on||!discordOk(ui.discord.url))return;
+    var y=new Date(Date.now()-864e5),key="digest_"+y.getFullYear()+"-"+("0"+(y.getMonth()+1)).slice(-2)+"-"+("0"+y.getDate()).slice(-2);
+    if(ui.digestDone[key])return;ui.digestDone[key]=1;
+    var yk=dayKey(y.getTime()),n=state.scrims.filter(function(x){return dayKey(x.date||0)===yk}).length;
+    if(!n)return;
+    var lead=seasonStandings(seasonKey(Date.now()))[0],lt=lead&&teamById(lead.id);
+    announceOnce(key,"📊 Daily digest ("+y.toLocaleDateString()+"): "+n+" scrim"+(n===1?"":"s")+" approved."+(lt?" Season leader: **"+lt.name+"** ["+lt.tag+"] with "+lead.pts+" pts.":"")+" Waiting for review: "+ui.pending.length+" team(s), "+ui.pendingP.length+" player(s), "+ui.pendingS.length+" scrim(s).");
+  }
+
   function bindNew(r){
-    if(r==="admin"&&ui.unlocked)bindAdminPanels();
+    if(r==="admin"&&ui.unlocked){bindAdminPanels();admBind()}
     var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
     function pl(){var b=document.getElementById("lfsBox");if(b)b.innerHTML=lfsHtml()}
     if(q)q.addEventListener("input",function(){ui.lf.q=q.value;pl()});
