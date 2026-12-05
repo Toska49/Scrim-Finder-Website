@@ -271,6 +271,12 @@ nav a.cta-nav{color:var(--accent2);border:1px solid var(--accent)}
 .sponsorbox{display:grid;gap:8px;justify-items:start}
 .sponsor{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);max-width:100%}
 .sponsor img{display:block;max-width:100%;max-height:120px;width:auto;height:auto}
+.live{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}.live[hidden]{display:none}
+.live .dot{width:10px;height:10px;border-radius:50%;background:#22e06b;box-shadow:0 0 0 0 rgba(34,224,107,.7);flex:none}
+.live .lw{font-weight:600;opacity:.8;font-size:.9em}
+@media (prefers-reduced-motion:no-preference){.live .dot{animation:livePulse 1.8s ease-in-out infinite}}
+@keyframes livePulse{0%{opacity:1;box-shadow:0 0 0 0 rgba(34,224,107,.75),0 0 10px 2px rgba(34,224,107,.8)}55%{opacity:.25;box-shadow:0 0 0 7px rgba(34,224,107,0),0 0 0 0 rgba(34,224,107,0)}100%{opacity:1;box-shadow:0 0 0 0 rgba(34,224,107,.75),0 0 10px 2px rgba(34,224,107,.8)}}
+@media (max-width:560px){.live .lw{display:none}.live{padding:7px 10px}}
 /* ===== Modern UI preview (override layer) ===== */
 :root{--r:16px;--r-sm:10px;--glow:color-mix(in srgb,var(--accent) 32%,transparent);--soft:color-mix(in srgb,var(--surface) 82%,transparent);--shadow:0 10px 30px -12px rgba(0,0,0,.55)}
 :root[data-theme="light"],:root[data-theme="light"][data-skin]{--shadow:0 10px 30px -14px rgba(30,70,140,.35)}
@@ -342,6 +348,7 @@ footer{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
   <a class="logo" href="#home"><img class="logoimg gold" id="siteLogo" src="logo-blue.png" alt="SF"><b>ScrimFinder</b></a>
   <div class="hdr-right">
     <button class="theme" id="authBtn" type="button">Sign in</button>
+    <span class="theme live" id="liveBox" role="status" aria-live="off" title="People on the site right now" hidden><i class="dot" aria-hidden="true"></i><b id="liveN">1</b><span class="lw">online</span></span>
     <a class="theme mechip" id="meChip" href="#profiles" hidden></a>
     <select class="theme" id="skinSel" aria-label="Theme"><option value="blue">Blue</option><option value="light">Light</option><option value="standoff2">Standoff 2</option><option value="cs2">CS 2</option><option value="gta6">GTA 6</option><option value="gold">Gold</option></select>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
@@ -1900,6 +1907,31 @@ const claude={
     var tot=l.reduce(function(a,p){return a+(+p.pts||0)},0);
     return '<div class="panel"><h3>Penalties</h3><p class="note">This team lost '+tot+' point'+(tot===1?'':'s')+' in total because of penalties.</p><div class="pend">'+l.map(function(p){return '<div class="pitem"><div><b style="color:var(--bad)">Lost '+(+p.pts||0)+' points</b> <span class="meta">'+esc(fmtDate(p.at))+'</span><div>'+esc(p.reason)+'</div></div></div>'}).join("")+'</div></div>';
   }
+
+  /* ---------- live visitor counter ---------- */
+  var PRES_BEAT=90000,PRES_LIVE=210000,presId="",presOn=false,presBusy=false;
+  try{presId=localStorage.getItem("sf-sid")||"";if(!presId){presId=Math.random().toString(36).slice(2,10);localStorage.setItem("sf-sid",presId)}}catch(e){}
+  if(!presId)presId=Math.random().toString(36).slice(2,10);
+  function presShow(n){var b=document.getElementById("liveBox"),c=document.getElementById("liveN");if(!b||!c)return;c.textContent=String(Math.max(1,n));b.hidden=false;b.title=n+" "+(n===1?"person is":"people are")+" on the site right now"}
+  async function presTick(){
+    if(presBusy||document.hidden)return;presBusy=true;
+    try{
+      var db=await dbp(),ref=db.collection("presence").doc("now"),now=Date.now(),key="s"+presId,o={};
+      o[key]=now;
+      try{await ref.update(o)}catch(e){await ref.set(o)}
+      var got=await ref.get(),d=(got.exists?got.data():null)||{},n=0,fresh={},stale=0;
+      Object.keys(d).forEach(function(k){var t=+d[k]||0;if(now-t<PRES_LIVE){n++;fresh[k]=t}else stale++});
+      presShow(n);
+      if(stale>40){try{await ref.set(fresh)}catch(e){}}
+    }catch(e){var b=document.getElementById("liveBox");if(b)b.hidden=true}
+    presBusy=false;
+  }
+  function startPresence(){
+    if(presOn)return;presOn=true;
+    presTick();setInterval(presTick,PRES_BEAT);
+    document.addEventListener("visibilitychange",function(){if(!document.hidden)presTick()});
+  }
+  startPresence();
   function bindNew(r){
     if(r==="admin"&&ui.unlocked)bindAdminPanels();
     var q=document.getElementById("lfQ"),t=document.getElementById("lfT"),h=document.getElementById("lfH");
