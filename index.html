@@ -355,6 +355,14 @@ footer{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .pitem[hidden],tr[hidden]{display:none!important}
 select.rsn{max-width:170px}
 [data-count]:not([data-count="0"])::after{content:attr(data-count);display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+@media(max-width:700px){
+.bar .wrap{gap:8px}
+.hdr-right{flex:1 1 100%;margin-left:0;flex-wrap:wrap;gap:6px}
+.theme,select.theme{padding:6px 10px;font-size:12px;white-space:nowrap}
+select.theme{max-width:112px}
+.menu-btn{margin-left:auto;flex:none}
+}
+body{overflow-x:clip}
 </style>
 </head><body>
 <header class="bar"><div class="wrap">
