@@ -829,11 +829,34 @@ var RULES=[
 var lang="en",store=new WeakMap(),attrStore=new WeakMap(),busy=false,cache={tr:Object.create(null),ru:Object.create(null)};
 var ATTRS=["placeholder","title","aria-label","alt"];
 function pick(en,l){var e=DICT[en];return e?e[l]:null;}
+var NAMES=[],NRE=null;
+function setNames(arr){
+  var seen={},o=[];(arr||[]).forEach(function(x){x=String(x||"").trim();if(x.length>=2&&x.length<=60&&/[A-Za-z]/.test(x)&&!seen[x]){seen[x]=1;o.push(x);}});
+  o.sort(function(a,b){return b.length-a.length;});
+  var key=o.join("\u0001");if(key===NRE)return;NRE=key;NAMES=o;cache={tr:Object.create(null),ru:Object.create(null)};
+  if(lang!=="en")apply();
+}
+function protect(core){
+  if(!NAMES.length)return [core,null];
+  var held=[];
+  NAMES.forEach(function(n){
+    if(core.indexOf(n)<0)return;
+    var re=new RegExp("(^|[^A-Za-z0-9_])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z0-9_])","g");
+    core=core.replace(re,function(m,pre){held.push(n);return pre+"\u2063"+(held.length-1)+"\u2063";});
+  });
+  return [core,held.length?held:null];
+}
+function restore(out,held){
+  if(!held)return out;
+  return out.replace(/\u2063(\d+)\u2063/g,function(m,i){return held[+i]!==undefined?held[+i]:m;});
+}
 function tx(en,l){
   if(l==="en")return en;
   var c=cache[l];if(en in c)return c[en];
-  var m=en.match(/^(\s*)([\s\S]*?)(\s*)$/),lead=m[1],core=m[2],trail=m[3],out=null,t;
+  var m=en.match(/^(\s*)([\s\S]*?)(\s*)$/),lead=m[1],core=m[2],trail=m[3],out=null,t,held=null;
   if(!core||!/[A-Za-z]/.test(core)){c[en]=en;return en;}
+  for(var ni=0;ni<NAMES.length;ni++){if(NAMES[ni]===core){c[en]=en;return en;}}
+  var pr=protect(core);core=pr[0];held=pr[1];
   if((t=pick(core,l)))out=t;
   else{
     var n=core.match(/^([\s\S]*?)\s*\((\d+)\)$/);
@@ -846,7 +869,7 @@ function tx(en,l){
     for(var i=0;i<FR.length;i++){var k=FR[i];if(s.indexOf(k)>-1){s=s.split(k).join(DICT[k][l]);hit=true;}}
     out=hit?s:core;
   }
-  out=lead+out+trail;c[en]=out;return out;
+  out=lead+restore(out,held)+trail;c[en]=out;return out;
 }
 function doText(n){
   var rec=store.get(n),cur=n.nodeValue;
@@ -921,6 +944,6 @@ function boot(){
     s.addEventListener("change",function(){setLang(s.value);});}
   observe();setLang(initial());
 }
-window.SFi18n={loc:function(){return lang==="tr"?"tr-TR":lang==="ru"?"ru-RU":undefined;},set:setLang,get:function(){return lang;},tx:function(s){return tx(s,lang);},dict:DICT};
+window.SFi18n={names:setNames,loc:function(){return lang==="tr"?"tr-TR":lang==="ru"?"ru-RU":undefined;},set:setLang,get:function(){return lang;},tx:function(s){return tx(s,lang);},dict:DICT};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();

@@ -1037,7 +1037,7 @@ const claude={
   }
   function paintPending(){
     var box=document.getElementById("pendingBox");if(!box)return;
-    box.innerHTML=pendingHtml();bulkBind(box,"t");
+    pushNames();box.innerHTML=pendingHtml();bulkBind(box,"t");
     box.querySelectorAll("[data-verify]").forEach(function(b){b.addEventListener("click",async function(){
       var id=b.dataset.verify, r=ui.pending.find(function(x){return x.id===id});
       if(!r){toast("Registration not found. Reload the page and try again.",true);return}
@@ -1058,7 +1058,7 @@ const claude={
   }
   function paintPendingPlayers(){
     var box=document.getElementById("pendingPBox");if(!box)return;
-    box.innerHTML=pendingPlayersHtml();bulkBind(box,"p");
+    pushNames();box.innerHTML=pendingPlayersHtml();bulkBind(box,"p");
     box.querySelectorAll("[data-vplayer]").forEach(function(b){b.addEventListener("click",async function(){
       var id=b.dataset.vplayer, r=ui.pendingP.find(function(x){return x.id===id});
       if(!r){toast("Player request not found. Reload the page and try again.",true);return}
@@ -1148,8 +1148,15 @@ const claude={
       },300);
     });
   }
+  function pushNames(){
+    try{if(!window.SFi18n||!SFi18n.names)return;var n=[];
+      state.teams.forEach(function(t){n.push(t.name,t.tag,t.ownerNick)});state.players.forEach(function(p){n.push(p.name)});
+      (ui.profiles||[]).forEach(function(x){n.push(x.name)});(ui.pending||[]).forEach(function(x){n.push(x.name,x.tag,x.ownerNick)});(ui.pendingP||[]).forEach(function(x){n.push(x.name,x.teamName)});
+      (ui.lfs||[]).forEach(function(x){n.push(x.nick,x.teamName)});(ui.recruits||[]).forEach(function(x){n.push(x.nick,x.teamName)});(ui.sponsors||[]).forEach(function(x){n.push(x.name)});
+      SFi18n.names(n)}catch(e){}
+  }
   function rerender(){
-    renderNav();var r=route();
+    pushNames();renderNav();var r=route();
     if(!ui.unlocked)stopInbox();
     if(!document.getElementById("chatBox")&&logUnsub){logUnsub();logUnsub=null}
     app.innerHTML=ui.loaded?views[r]():'<div class="empty">Loading…</div>';
