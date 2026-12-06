@@ -786,7 +786,14 @@ var D=[
 ["Could not update.","Güncellenemedi.","Не удалось обновить."],
 ["Could not delete.","Silinemedi.","Не удалось удалить."],
 ["Only admins can add entries.","Yalnızca adminler kayıt ekleyebilir.","Добавлять записи могут только админы."],
-["Write a name.","Bir isim yaz.","Напиши имя."]
+["Write a name.","Bir isim yaz.","Напиши имя."],
+/* extra */
+["Managers","Menajerler","Менеджеры"],
+["Nobody is in this Hall of Fame list yet.","Bu Şöhretler Salonu listesinde henüz kimse yok.","В этом списке Зала славы пока никого нет."],
+["Hall of Fame category","Şöhretler Salonu kategorisi","Категория Зала славы"],
+["Team","Takım","Команда"],
+["Player","Oyuncu","Игрок"],
+["Manager","Menajer","Менеджер"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}

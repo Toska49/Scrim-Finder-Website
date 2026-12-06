@@ -1873,10 +1873,15 @@ const claude={
   var BKIND={manager:"Manager",country:"Country",hof:"Hall of Fame"};
   function boardHtml(kind){
     var l=ui.board.filter(function(x){return x.kind===kind});
+    if(!l.length&&kind==="hof")return '<div class="tabs" role="tablist">'+["team","player","manager"].map(function(c){return '<button type="button" class="tab'+((ui.hofTab||"team")===c?' on':'')+'" data-hftab="'+c+'">'+{team:"Teams",player:"Players",manager:"Managers"}[c]+'</button>'}).join("")+'</div><div class="empty">Nobody is in the Hall of Fame yet.</div>';
     if(!l.length)return '<div class="empty">'+(kind==="hof"?'Nobody is in the Hall of Fame yet.':kind==="manager"?'No managers are ranked yet.':'No countries are ranked yet.')+'</div>';
     if(kind==="hof"){
+      var ht=ui.hofTab||"team",hn={team:"Teams",player:"Players",manager:"Managers"};
+      var tabs='<div class="tabs" role="tablist">'+["team","player","manager"].map(function(c){return '<button type="button" class="tab'+(ht===c?' on':'')+'" data-hftab="'+c+'">'+hn[c]+'</button>'}).join("")+'</div>';
+      l=l.filter(function(x){return (x.cat||"team")===ht});
+      if(!l.length)return tabs+'<div class="empty">Nobody is in this Hall of Fame list yet.</div>';
       l.sort(function(a,b){return (b.year||0)-(a.year||0)||(b.createdAt||0)-(a.createdAt||0)});
-      return '<div class="pend">'+l.map(function(x){return '<div class="bcard"><div><div class="kind">'+(x.year?esc(x.year):'&#127942;')+'</div><h3>&#127942; '+esc(x.name)+'</h3>'+(x.detail?'<div class="meta">'+esc(x.detail)+'</div>':'')+(x.note?'<div class="meta">'+esc(x.note)+'</div>':'')+'</div></div>'}).join("")+'</div>';
+      return tabs+'<div class="pend">'+l.map(function(x){return '<div class="bcard"><div><div class="kind">'+(x.year?esc(x.year):'&#127942;')+'</div><h3>&#127942; '+esc(x.name)+'</h3>'+(x.detail?'<div class="meta">'+esc(x.detail)+'</div>':'')+(x.note?'<div class="meta">'+esc(x.note)+'</div>':'')+'</div></div>'}).join("")+'</div>';
     }
     l.sort(function(a,b){return (+b.points||0)-(+a.points||0)||String(a.name).localeCompare(String(b.name))});
     function rk(i){return '<span class="rk'+(i<3?' r'+(i+1):'')+'">#'+(i+1)+'</span>'}
@@ -1889,14 +1894,14 @@ const claude={
     return '<div class="panel"><h3>Rankings &amp; Hall of Fame</h3><form id="bdForm" class="f"><label>List<select name="kind"><option value="manager">Managers ranking</option><option value="country">Countries ranking</option><option value="hof">Hall of Fame</option></select></label>'+
       '<label>Name (manager, country or member)<input name="name" required maxlength="40" list="bdC" autocomplete="off"></label><datalist id="bdC">'+countryNames.map(function(c){return '<option value="'+esc(c)+'">'}).join("")+'</datalist>'+
       '<label>Team or title<input name="detail" maxlength="60"></label><label>Points (rankings)<input name="points" type="number" min="-100000" max="1000000" value="0"></label>'+
-      '<label>Year (Hall of Fame)<input name="year" type="number" min="2000" max="2100" placeholder="2026"></label><label>Note (optional)<input name="note" maxlength="160"></label>'+
+      '<label>Hall of Fame category<select name="cat"><option value="team">Team</option><option value="player">Player</option><option value="manager">Manager</option></select></label><label>Year (Hall of Fame)<input name="year" type="number" min="2000" max="2100" placeholder="2026"></label><label>Note (optional)<input name="note" maxlength="160"></label>'+
       '<button class="btn" type="submit">Add</button></form><p class="err" id="bdErr" role="alert"></p><div id="adminBoard">'+boardAdminList()+'</div></div>';
   }
   function boardAdminList(){
     if(!ui.board.length)return '<div class="empty">Nothing added yet.</div>';
     var l=ui.board.slice().sort(function(a,b){return String(a.kind).localeCompare(String(b.kind))||(+b.points||0)-(+a.points||0)||(b.createdAt||0)-(a.createdAt||0)});
     return '<div class="pend">'+l.map(function(x){
-      return '<div class="pitem"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(BKIND[x.kind]||x.kind)+(x.detail?' &middot; '+esc(x.detail):'')+(x.kind==="hof"&&x.year?' &middot; '+esc(x.year):'')+'</span></div><div class="acts">'+
+      return '<div class="pitem"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(BKIND[x.kind]||x.kind)+(x.detail?' &middot; '+esc(x.detail):'')+(x.kind==="hof"?' &middot; '+esc({team:"Team",player:"Player",manager:"Manager"}[x.cat||"team"])+(x.year?' &middot; '+esc(x.year):''):'')+'</span></div><div class="acts">'+
         (x.kind==="hof"?'':'<input type="number" data-bdp="'+esc(x.id)+'" value="'+(+x.points||0)+'" min="-100000" max="1000000" style="width:90px" aria-label="Points"><button class="btn sm" type="button" data-act="bdpts" data-id="'+esc(x.id)+'">Update</button>')+
         '<button class="btn danger sm" type="button" data-act="bddel" data-id="'+esc(x.id)+'">Delete</button></div></div>'}).join("")+'</div>';
   }
@@ -2215,6 +2220,7 @@ const claude={
     var pq=document.getElementById("pq");if(pq)pq.addEventListener("input",function(){ui.pq=pq.value;var b=document.getElementById("profBox");if(b)b.innerHTML=profilesHtml()});
     app.querySelectorAll("[data-rctab]").forEach(function(b){b.addEventListener("click",function(){ui.recTab=b.dataset.rctab;rerender()})});
   }
+  app.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-hftab]");if(b){ui.hofTab=b.dataset.hftab;var bb=document.getElementById("boardBox");if(bb)bb.innerHTML=boardHtml("hof")}});
   app.addEventListener("submit",async function(e){
     var f=e.target,id=f.id;
     if(id!=="evForm"&&id!=="recForm"&&id!=="reportForm"&&id!=="joinForm"&&id!=="spForm"&&id!=="bdForm")return;
@@ -2237,7 +2243,7 @@ const claude={
         if(!ui.unlocked){be.textContent="Only admins can add entries.";return}
         if(!BKIND[bk]||!bn2){be.textContent="Write a name.";return}
         var rec2={kind:bk,name:bn2,detail:String(d.get("detail")||"").trim().slice(0,60),note:String(d.get("note")||"").trim().slice(0,160),createdAt:Date.now(),by:ui.adminNick||"Admin"};
-        if(bk==="hof"){var yr=Math.floor(+d.get("year"));if(yr>=2000&&yr<=2100)rec2.year=yr}else rec2.points=Math.max(-100000,Math.min(1000000,Math.floor(+d.get("points")||0)));
+        if(bk==="hof"){rec2.cat=["team","player","manager"].indexOf(String(d.get("cat")))>=0?String(d.get("cat")):"team";var yr=Math.floor(+d.get("year"));if(yr>=2000&&yr<=2100)rec2.year=yr}else rec2.points=Math.max(-100000,Math.min(1000000,Math.floor(+d.get("points")||0)));
         be.textContent="";await db.collection("board").add(rec2);f.reset();toast("Added");logAct("Added to "+BKIND[bk]+": "+bn2);
       }else if(id==="spForm"){
         var se=document.getElementById("spErr"),file=f.elements.img.files[0],lk2=String(d.get("link")||"").trim(),u2=httpsOnly(lk2);
