@@ -2,7 +2,7 @@
    DOM based: every visible text node and a few attributes are translated from the English original. */
 (function(){
 "use strict";
-var LANGS=[["en","English"],["tr","Türkçe"],["ru","Русский"]];
+var LANGS=[["en","EN"],["tr","TR"],["ru","RU"]];
 var D=[
 /* header / menu / routes */
 ["Home","Ana Sayfa","Главная"],
