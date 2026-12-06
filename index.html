@@ -436,7 +436,7 @@ const claude={
   var PLAYER_TIERS=["T1","T2","T2-High","T2-Mid","T2-Low","T3","Tierless"];
   var TEAM_TIERS=["T1","T2","T3","Tierless","Disband"];
   var WIN_POINTS=25,LOSS_POINTS=10; // winner gains WIN_POINTS, loser loses up to LOSS_POINTS (never below 0)
-  var ROUTES=[["home","Home"],["recruit","Find Team / Players"],["events","Events"],["profiles","Profiles"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["register-player","Register as Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
+  var ROUTES=[["home","Home"],["recruit","Find Team / Players"],["events","Events"],["profiles","Profiles"],["teams","Teams"],["players","Players"],["team-tiers","Team Tiers"],["player-tiers","Player Tiers"],["register","Register Team"],["add-player","Add Player"],["register-player","Register as Player"],["roster","Team Roster"],["scrim","Scrim Register"],["scrim-results","Scrim Results"],["rankings","Rankings"],["managers","Managers Ranking"],["country-ranking","Countries Ranking"],["hall-of-fame","Hall of Fame"],["scrim-finder","Scrim Finder"],["my-scrims","My Scrims"],["support","Support"],["blacklist","Blacklist"],["bio","Bio"],["admin","Admin"]];
   // Social links: fill in "url" later (https only). Empty url shows "Coming soon".
   var SOCIALS=[
     {name:"Discord",url:"https://discord.gg/C5hs5rzxHP"},
@@ -638,7 +638,7 @@ const claude={
   function toast(msg,bad){var b=document.getElementById("toastBox");var d=document.createElement("div");d.className="toast"+(bad?" bad":"");d.setAttribute("role","status");d.textContent=msg;b.appendChild(d);setTimeout(function(){d.remove()},3600)}
   function route(){var h=(location.hash||"").slice(1),h0=h.split("/")[0];if(h0==="profile"||h0==="team"||h0==="report")return h0;return ROUTES.some(function(r){return r[0]===h})?h:"home"}
 
-  var GROUPS=[["Home",["home","teams","players","blacklist"]],["Tiers & Rankings",["team-tiers","player-tiers","rankings"]],["Profile",["profiles","bio"]],["Community",["recruit","events"]],["Register",["register","add-player","roster","register-player"]],["Scrim",["scrim","scrim-results","scrim-finder","my-scrims"]],["Support",["support"]],["Admin",["admin"]]];
+  var GROUPS=[["Home",["home","teams","players","blacklist"]],["Tiers & Rankings",["team-tiers","player-tiers","rankings","managers","country-ranking","hall-of-fame"]],["Profile",["profiles","bio"]],["Community",["recruit","events"]],["Register",["register","add-player","roster","register-player"]],["Scrim",["scrim","scrim-results","scrim-finder","my-scrims"]],["Support",["support"]],["Admin",["admin"]]];
   var navOpen={};
   function renderNav(){
     var cur=route();if(cur==="profile")cur="profiles";else if(cur==="team")cur="teams";else if(cur==="report")cur="home";
@@ -785,6 +785,9 @@ const claude={
         head("Recent scrims")+(recent.length?'<div class="pend">'+recent.map(function(x){
           return '<div class="res"><span><b class="w">'+esc(x.winTag)+'</b> beat <b class="l">'+esc(x.loseTag||"—")+'</b> · '+esc(x.score)+'</span><span class="meta">'+fmtDate(x.date)+(x.ssId?' · <a href="'+esc(logoUrl(x.ssId))+'" target="_blank" rel="noopener noreferrer">Screenshot</a>':'')+'</span></div>'}).join("")+'</div>':'<div class="empty">No approved scrims yet.</div>');
     },
+    "managers":function(){return head("Managers Ranking")+'<div id="boardBox" data-kind="manager">'+boardHtml("manager")+'</div><p class="note">Only admins can add or change entries.</p>'},
+    "country-ranking":function(){return head("Countries Ranking")+'<div id="boardBox" data-kind="country">'+boardHtml("country")+'</div><p class="note">Only admins can add or change entries.</p>'},
+    "hall-of-fame":function(){return head("Hall of Fame")+'<div id="boardBox" data-kind="hof">'+boardHtml("hof")+'</div><p class="note">Only admins can add or change entries.</p>'},
     "blacklist":function(){
       var list=state.blacklist.filter(banActive).sort(function(a,b){return (b.addedAt||0)-(a.addedAt||0)});
       return head("Blacklist")+(list.length?'<div class="pend">'+list.map(function(b){
@@ -959,7 +962,7 @@ const claude={
     return head("Admin panel",'<button class="btn ghost sm" id="lockBtn" type="button">Log out</button>')+admOverview()+
     '<div class="panel"><h3>Pending registrations</h3><div id="pendingBox">'+pendingHtml()+'</div></div>'+
     '<div class="panel"><h3>Pending players</h3><div id="pendingPBox">'+pendingPlayersHtml()+'</div></div>'+
-    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+suspiciousPanel()+teamFilePanel()+dupPanel()+penaltyPanel()+backupPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
+    '<div class="panel"><h3>Pending scrims</h3><div id="pendingSBox">'+pendingScrimsHtml()+'</div></div>'+approvedScrimsPanel()+suspiciousPanel()+teamFilePanel()+dupPanel()+penaltyPanel()+backupPanel()+resetPanel()+seedPanel()+discordPanel()+sponsorPanel()+boardPanel()+adminProfilesPanel()+reportsPanel()+eventsAdminPanel()+adminLogPanel()+adminLivePanels()+verifiedPanel()+blacklistAdmin()+
     '<form class="panel" id="teamForm"><h3>Add team</h3><div class="f">'+
       '<label>Team name<input name="name" required maxlength="40"></label><label>Tag<input name="tag" required maxlength="5"></label>'+
       '<label>Country<input name="region" value="" maxlength="40"></label><label>Tier<select name="tier">'+tierOpts("T3",TEAM_TIERS)+'</select></label>'+
@@ -1614,6 +1617,7 @@ const claude={
       db.collection("events").onSnapshot(function(s){ui.events=readSnap(s);paintPub()},noop);
       db.collection("recruits").onSnapshot(function(s){ui.recruits=readSnap(s);paintPub()},noop);
       db.collection("sponsors").onSnapshot(function(s){ui.sponsors=readSnap(s);paintPub()},noop);
+      db.collection("board").onSnapshot(function(s){ui.board=readSnap(s);paintPub()},noop);
       db.collection("ratings").onSnapshot(function(s){ui.ratings=readSnap(s);var r=route();if(r==="team"||r==="scrim-results")softRerender()},noop);
     }catch(e){pubSub=false}
   }
@@ -1624,6 +1628,8 @@ const claude={
     var d=document.getElementById("adminEv");if(d)d.innerHTML=eventsHtml(0,true);
     var e=document.getElementById("sponsorBox");if(e)e.innerHTML=sponsorStrip();
     var g=document.getElementById("adminSp");if(g)g.innerHTML=sponsorAdminList();
+    var bb=document.getElementById("boardBox");if(bb)bb.innerHTML=boardHtml(bb.dataset.kind);
+    var ab=document.getElementById("adminBoard");if(ab&&!ab.contains(document.activeElement))ab.innerHTML=boardAdminList();
   }
   function lfFilter(l){
     var f=ui.lf,q=f.q.trim().toLowerCase();
@@ -1847,6 +1853,38 @@ const claude={
       var dc=discordInvite(x.discord);
       return '<div class="sponsorbox">'+(u?'<a class="sponsor" href="'+esc(u)+'" target="_blank" rel="sponsored nofollow noopener noreferrer">'+im+'</a>':'<span class="sponsor">'+im+'</span>')+(dc?'<a class="btn ghost sm" href="'+esc(dc)+'" target="_blank" rel="sponsored nofollow noopener noreferrer">Join their Discord</a>':'')+'</div>'
     }).join("")+'</div><p class="note">Sponsored content.</p>';
+  }
+  /* ---------- Managers ranking, Countries ranking, Hall of Fame (admin-managed) ---------- */
+  ui.board=[];
+  var BKIND={manager:"Manager",country:"Country",hof:"Hall of Fame"};
+  function boardHtml(kind){
+    var l=ui.board.filter(function(x){return x.kind===kind});
+    if(!l.length)return '<div class="empty">'+(kind==="hof"?'Nobody is in the Hall of Fame yet.':kind==="manager"?'No managers are ranked yet.':'No countries are ranked yet.')+'</div>';
+    if(kind==="hof"){
+      l.sort(function(a,b){return (b.year||0)-(a.year||0)||(b.createdAt||0)-(a.createdAt||0)});
+      return '<div class="pend">'+l.map(function(x){return '<div class="bcard"><div><div class="kind">'+(x.year?esc(x.year):'&#127942;')+'</div><h3>&#127942; '+esc(x.name)+'</h3>'+(x.detail?'<div class="meta">'+esc(x.detail)+'</div>':'')+(x.note?'<div class="meta">'+esc(x.note)+'</div>':'')+'</div></div>'}).join("")+'</div>';
+    }
+    l.sort(function(a,b){return (+b.points||0)-(+a.points||0)||String(a.name).localeCompare(String(b.name))});
+    function rk(i){return '<span class="rk'+(i<3?' r'+(i+1):'')+'">#'+(i+1)+'</span>'}
+    var isC=kind==="country";
+    return '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>'+(isC?'Country':'Manager')+'</th><th>'+(isC?'Teams':'Team')+'</th><th>Points</th></tr></thead><tbody>'+l.map(function(x,i){
+      var teams=isC?state.teams.filter(function(t){return String(t.region||"").trim().toLowerCase()===String(x.name||"").trim().toLowerCase()}).length:0;
+      return '<tr><td>'+rk(i)+'</td><td>'+(isC&&flagOf(x.name)?flagOf(x.name)+' ':'')+esc(x.name)+(x.note?' <span class="meta">'+esc(x.note)+'</span>':'')+'</td><td>'+(isC?teams:esc(x.detail||"—"))+'</td><td><b>'+(+x.points||0)+'</b></td></tr>'}).join("")+'</tbody></table></div>';
+  }
+  function boardPanel(){
+    return '<div class="panel"><h3>Rankings &amp; Hall of Fame</h3><form id="bdForm" class="f"><label>List<select name="kind"><option value="manager">Managers ranking</option><option value="country">Countries ranking</option><option value="hof">Hall of Fame</option></select></label>'+
+      '<label>Name (manager, country or member)<input name="name" required maxlength="40" list="bdC" autocomplete="off"></label><datalist id="bdC">'+countryNames.map(function(c){return '<option value="'+esc(c)+'">'}).join("")+'</datalist>'+
+      '<label>Team or title<input name="detail" maxlength="60"></label><label>Points (rankings)<input name="points" type="number" min="-100000" max="1000000" value="0"></label>'+
+      '<label>Year (Hall of Fame)<input name="year" type="number" min="2000" max="2100" placeholder="2026"></label><label>Note (optional)<input name="note" maxlength="160"></label>'+
+      '<button class="btn" type="submit">Add</button></form><p class="err" id="bdErr" role="alert"></p><div id="adminBoard">'+boardAdminList()+'</div></div>';
+  }
+  function boardAdminList(){
+    if(!ui.board.length)return '<div class="empty">Nothing added yet.</div>';
+    var l=ui.board.slice().sort(function(a,b){return String(a.kind).localeCompare(String(b.kind))||(+b.points||0)-(+a.points||0)||(b.createdAt||0)-(a.createdAt||0)});
+    return '<div class="pend">'+l.map(function(x){
+      return '<div class="pitem"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(BKIND[x.kind]||x.kind)+(x.detail?' &middot; '+esc(x.detail):'')+(x.kind==="hof"&&x.year?' &middot; '+esc(x.year):'')+'</span></div><div class="acts">'+
+        (x.kind==="hof"?'':'<input type="number" data-bdp="'+esc(x.id)+'" value="'+(+x.points||0)+'" min="-100000" max="1000000" style="width:90px" aria-label="Points"><button class="btn sm" type="button" data-act="bdpts" data-id="'+esc(x.id)+'">Update</button>')+
+        '<button class="btn danger sm" type="button" data-act="bddel" data-id="'+esc(x.id)+'">Delete</button></div></div>'}).join("")+'</div>';
   }
   function sponsorPanel(){return '<div class="panel"><h3>Sponsors</h3><form id="spForm" class="f"><label>Name<input name="name" required maxlength="40"></label><label>Link (https)<input name="link" maxlength="300" inputmode="url" placeholder="https://"></label><label>Discord invite (optional)<input name="discord" maxlength="120" inputmode="url" placeholder="https://discord.gg/..."></label><label>Days<input name="days" type="number" min="1" max="365" value="30" required></label><label>Banner image<input name="img" type="file" accept="image/png,image/jpeg,image/webp" required></label><button class="btn" type="submit">Add sponsor</button></form><p class="err" id="spErr" role="alert"></p><div id="adminSp">'+sponsorAdminList()+'</div></div>'}
   function sponsorAdminList(){
@@ -2165,7 +2203,7 @@ const claude={
   }
   app.addEventListener("submit",async function(e){
     var f=e.target,id=f.id;
-    if(id!=="evForm"&&id!=="recForm"&&id!=="reportForm"&&id!=="joinForm"&&id!=="spForm")return;
+    if(id!=="evForm"&&id!=="recForm"&&id!=="reportForm"&&id!=="joinForm"&&id!=="spForm"&&id!=="bdForm")return;
     e.preventDefault();
     var d=new FormData(f);
     try{
@@ -2180,6 +2218,13 @@ const claude={
           note(jt.ownerId,nk+" wants to join ["+jt.tag+"]. Open Team Roster to answer.");
           toast("Request sent");var jb=document.getElementById("joinBox");if(jb)jb.innerHTML="";
         }catch(x){je.textContent="Could not send the request. Try again in a moment."}
+      }else if(id==="bdForm"){
+        var be=document.getElementById("bdErr"),bk=String(d.get("kind")),bn2=String(d.get("name")||"").trim().slice(0,40);
+        if(!ui.unlocked){be.textContent="Only admins can add entries.";return}
+        if(!BKIND[bk]||!bn2){be.textContent="Write a name.";return}
+        var rec2={kind:bk,name:bn2,detail:String(d.get("detail")||"").trim().slice(0,60),note:String(d.get("note")||"").trim().slice(0,160),createdAt:Date.now(),by:ui.adminNick||"Admin"};
+        if(bk==="hof"){var yr=Math.floor(+d.get("year"));if(yr>=2000&&yr<=2100)rec2.year=yr}else rec2.points=Math.max(-100000,Math.min(1000000,Math.floor(+d.get("points")||0)));
+        be.textContent="";await db.collection("board").add(rec2);f.reset();toast("Added");logAct("Added to "+BKIND[bk]+": "+bn2);
       }else if(id==="spForm"){
         var se=document.getElementById("spErr"),file=f.elements.img.files[0],lk2=String(d.get("link")||"").trim(),u2=httpsOnly(lk2);
         if(lk2&&!u2){se.textContent="The link must start with https://";return}
@@ -2265,6 +2310,14 @@ const claude={
       var sel=document.querySelector('[data-rsel="'+id+'"]'),st=sel?+sel.value:0,target=btn&&btn.dataset.target;
       if(!(st>=1&&st<=5)||!target)return;
       try{var db=await dbp();await db.collection("ratings").doc(id+"_"+ui.myId).set({scrimId:id,uid:ui.myId,targetTeamId:target,stars:st,at:Date.now()});toast("Thanks for rating")}catch(e){toast("Could not save your rating.",true)}
+    },
+    bdpts:async function(id){
+      var e=document.querySelector('[data-bdp="'+id+'"]'),v=Math.max(-100000,Math.min(1000000,Math.floor(+(e&&e.value)||0))),x=ui.board.find(function(y){return y.id===id});
+      try{var db=await dbp();await db.collection("board").doc(id).update({points:v});logAct("Points of "+(x?x.name:id)+" set to "+v);toast("Updated")}catch(er){toast("Could not update.",true)}
+    },
+    bddel:async function(id,b){
+      var x=ui.board.find(function(y){return y.id===id});if(b&&!arm(b,b.textContent))return;
+      try{var db=await dbp();await db.collection("board").doc(id).delete();logAct("Removed from "+(x?BKIND[x.kind]:"list")+": "+(x?x.name:id));toast("Deleted")}catch(er){toast("Could not delete.",true)}
     },
     spdel:async function(id){
       var x=ui.sponsors.find(function(y){return y.id===id});

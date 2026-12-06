@@ -157,6 +157,9 @@ service cloud.firestore {
     // Sponsors: everyone reads, only admins write.
     match /sponsors/{id} { allow read: if true; allow write: if isAdmin(); }
 
+    // Managers ranking, Countries ranking and Hall of Fame: everyone reads, only admins write.
+    match /board/{id} { allow read: if true; allow write: if isAdmin(); }
+
     // Live visitor counter: one small doc of heartbeat timestamps. Open to everyone, size-limited, never deleted.
     match /presence/{id} {
       allow read: if true;
