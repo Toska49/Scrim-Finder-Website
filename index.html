@@ -1880,8 +1880,8 @@ const claude={
       var tabs='<div class="tabs" role="tablist">'+["team","player","manager"].map(function(c){return '<button type="button" class="tab'+(ht===c?' on':'')+'" data-hftab="'+c+'">'+hn[c]+'</button>'}).join("")+'</div>';
       l=l.filter(function(x){return (x.cat||"team")===ht});
       if(!l.length)return tabs+'<div class="empty">Nobody is in this Hall of Fame list yet.</div>';
-      l.sort(function(a,b){return (b.year||0)-(a.year||0)||(b.createdAt||0)-(a.createdAt||0)});
-      return tabs+'<div class="pend">'+l.map(function(x){return '<div class="bcard"><div><div class="kind">'+(x.year?esc(x.year):'&#127942;')+'</div><h3>&#127942; '+esc(x.name)+'</h3>'+(x.detail?'<div class="meta">'+esc(x.detail)+'</div>':'')+(x.note?'<div class="meta">'+esc(x.note)+'</div>':'')+'</div></div>'}).join("")+'</div>';
+      l.sort(function(a,b){return (b.year||0)-(a.year||0)||(a.ord!=null&&b.ord!=null?a.ord-b.ord:(b.createdAt||0)-(a.createdAt||0))});
+      return tabs+(ht==="manager"?'<p class="note">Made by &#127479;&#127480; StepaNovic and &#127470;&#127475; Starlust</p>':'')+'<div class="pend">'+l.map(function(x){return '<div class="bcard"><div>'+(x.year?'<div class="kind">'+esc(x.year)+'</div>':'')+'<h3>&#127942; '+(x.cc?flagEmoji(x.cc)+' ':'')+esc(x.name)+'</h3>'+(x.detail?'<div class="meta">'+esc(x.detail)+'</div>':'')+(x.note?'<div class="meta">'+esc(x.note)+'</div>':'')+'</div></div>'}).join("")+'</div>';
     }
     l.sort(function(a,b){return (+b.points||0)-(+a.points||0)||String(a.name).localeCompare(String(b.name))});
     function rk(i){return '<span class="rk'+(i<3?' r'+(i+1):'')+'">#'+(i+1)+'</span>'}
@@ -1890,12 +1890,13 @@ const claude={
       var teams=isC?state.teams.filter(function(t){return String(t.region||"").trim().toLowerCase()===String(x.name||"").trim().toLowerCase()}).length:0;
       return '<tr><td>'+rk(i)+'</td><td>'+(isC&&flagOf(x.name)?flagOf(x.name)+' ':'')+esc(x.name)+(x.note?' <span class="meta">'+esc(x.note)+'</span>':'')+'</td><td>'+(isC?teams:esc(x.detail||"—"))+'</td><td><b>'+(+x.points||0)+'</b></td></tr>'}).join("")+'</tbody></table></div>';
   }
+  var HOF_MGR=[["PR","ArchAngel","[D1V]"],["LT","bass","[SPL]"],["RS","StepaNovic","[0MEN/Raze9]"],["BG","Monarch","[SPN]"],["UA","Mako","[qn]"],["PT","Cosmo","[K7]"],["PT","Innocents","[G5/E8]"],["RO","Ismo","[S2WC]"],["RO","Mentory","[OPN]"],["RO","Wuki","[EXCL/IM8]"],["RO","Oreo","[7ELT]"],["FR","KiKi","[/]"],["IT","Atlantic","[OMEN]"],["IT","JkS","[ILnX]"],["CZ","Grepsi","[EXCL]"],["NL","Mandoe","[K7]"],["PL","NiKo","[K7]"],["PL","MaKu","[Rprs]"],["DE","n0stalgia","[EXCL]"],["GE","Lewyy","[phx2/rc]"],["IN","starlust","[K7/HzN]"],["KZ","Mejory","[MEOS/SPL]"]];
   function boardPanel(){
     return '<div class="panel"><h3>Rankings &amp; Hall of Fame</h3><form id="bdForm" class="f"><label>List<select name="kind"><option value="manager">Managers ranking</option><option value="country">Countries ranking</option><option value="hof">Hall of Fame</option></select></label>'+
       '<label>Name (manager, country or member)<input name="name" required maxlength="40" list="bdC" autocomplete="off"></label><datalist id="bdC">'+countryNames.map(function(c){return '<option value="'+esc(c)+'">'}).join("")+'</datalist>'+
       '<label>Team or title<input name="detail" maxlength="60"></label><label>Points (rankings)<input name="points" type="number" min="-100000" max="1000000" value="0"></label>'+
       '<label>Hall of Fame category<select name="cat"><option value="team">Team</option><option value="player">Player</option><option value="manager">Manager</option></select></label><label>Year (Hall of Fame)<input name="year" type="number" min="2000" max="2100" placeholder="2026"></label><label>Note (optional)<input name="note" maxlength="160"></label>'+
-      '<button class="btn" type="submit">Add</button></form><p class="err" id="bdErr" role="alert"></p><div id="adminBoard">'+boardAdminList()+'</div></div>';
+      '<button class="btn" type="submit">Add</button></form><p class="err" id="bdErr" role="alert"></p><div class="acts" style="margin:8px 0"><button class="btn ghost sm" type="button" data-act="hofseed">Add the Hall of Fame managers list ('+HOF_MGR.length+')</button></div><div id="adminBoard">'+boardAdminList()+'</div></div>';
   }
   function boardAdminList(){
     if(!ui.board.length)return '<div class="empty">Nothing added yet.</div>';
@@ -2330,6 +2331,14 @@ const claude={
       var sel=document.querySelector('[data-rsel="'+id+'"]'),st=sel?+sel.value:0,target=btn&&btn.dataset.target;
       if(!(st>=1&&st<=5)||!target)return;
       try{var db=await dbp();await db.collection("ratings").doc(id+"_"+ui.myId).set({scrimId:id,uid:ui.myId,targetTeamId:target,stars:st,at:Date.now()});toast("Thanks for rating")}catch(e){toast("Could not save your rating.",true)}
+    },
+    hofseed:async function(id,b){
+      if(!ui.unlocked)return;if(b&&!arm(b,b.textContent))return;
+      try{
+        var db=await dbp(),t0=Date.now();
+        await Promise.all(HOF_MGR.map(function(x,i){return db.collection("board").doc("hofm_"+i).set({kind:"hof",cat:"manager",name:x[1],detail:x[2],cc:x[0],ord:i,createdAt:t0,by:ui.adminNick||"Admin"})}));
+        logAct("Added the Hall of Fame managers list ("+HOF_MGR.length+")");toast("Added "+HOF_MGR.length+" managers");
+      }catch(er){toast("Could not add the list.",true)}
     },
     bdpts:async function(id){
       var e=document.querySelector('[data-bdp="'+id+'"]'),v=Math.max(-100000,Math.min(1000000,Math.floor(+(e&&e.value)||0))),x=ui.board.find(function(y){return y.id===id});

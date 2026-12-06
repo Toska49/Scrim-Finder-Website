@@ -793,7 +793,12 @@ var D=[
 ["Hall of Fame category","Şöhretler Salonu kategorisi","Категория Зала славы"],
 ["Team","Takım","Команда"],
 ["Player","Oyuncu","Игрок"],
-["Manager","Menajer","Менеджер"]
+["Manager","Menajer","Менеджер"],
+/* extra */
+["Add the Hall of Fame managers list (22)","Şöhretler Salonu menajer listesini ekle (22)","Добавить список менеджеров Зала славы (22)"],
+["Made by","Hazırlayanlar:","Авторы:"],
+["Added 22 managers","22 menajer eklendi","Добавлено менеджеров: 22"],
+["Could not add the list.","Liste eklenemedi.","Не удалось добавить список."]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -803,6 +808,8 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^Made by (.+) and (.+)$/,{tr:"Hazırlayanlar: $1 ve $2",ru:"Авторы: $1 и $2"}],
+ [/^Added (\d+) managers$/,{tr:"$1 menajer eklendi",ru:"Добавлено менеджеров: $1"}],
  [/^(\d+) day\(s\) left$/,{tr:"$1 gün kaldı",ru:"Осталось дней: $1"}],
  [/^Leading with \+?(-?\d+) season points$/,{tr:"Sezonda $1 puanla önde",ru:"Лидирует с $1 очками сезона"}],
  [/^Season: (.+)$/,F(function(l,m){return (l==="tr"?"Sezon: ":"Сезон: ")+MO(m[1],l)})],
