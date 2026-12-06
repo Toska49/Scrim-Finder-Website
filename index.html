@@ -363,6 +363,7 @@ select.rsn{max-width:170px}
     <button class="theme" id="authBtn" type="button">Sign in</button>
     <span class="theme live" id="liveBox" role="status" aria-live="off" title="People on the site right now" hidden><i class="dot" aria-hidden="true"></i><b id="liveN">1</b><span class="lw">online</span></span>
     <a class="theme mechip" id="meChip" href="#profiles" hidden></a>
+    <select class="theme" id="langSel" aria-label="Language"><option value="en">English</option></select>
     <select class="theme" id="skinSel" aria-label="Theme"><option value="blue">Blue</option><option value="light">Light</option><option value="standoff2">Standoff 2</option><option value="cs2">CS 2</option><option value="gta6">GTA 6</option><option value="gold">Gold</option></select>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
   </div>
@@ -384,6 +385,7 @@ select.rsn{max-width:170px}
 <main><div class="wrap" id="app"></div></main>
 <footer><div class="wrap">SF Network · ScrimFinder · <a href="https://discord.gg/C5hs5rzxHP" target="_blank" rel="noopener noreferrer">Discord</a></div></footer>
 <div id="toastBox"></div>
+<script src="i18n.js"></script>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -629,7 +631,8 @@ const claude={
     if(left<=0)return "Expired";
     var d=Math.ceil(left/864e5);return "Temporary · "+d+(d===1?" day":" days")+" left";
   }
-  function fmtDate(ts){try{return new Date(ts).toLocaleDateString()}catch(e){return ""}}
+  function uloc(){return window.SFi18n&&SFi18n.loc?SFi18n.loc():undefined}
+  function fmtDate(ts){try{return new Date(ts).toLocaleDateString(uloc())}catch(e){return ""}}
   function teamName(id,p){var t=state.teams.find(function(x){return x.id===id});return t?t.name:((p&&p.teamText)||"No team")}
   function tierBadge(t){return '<span class="tier '+tc(t)+'">'+esc(t)+'</span>'}
   function toast(msg,bad){var b=document.getElementById("toastBox");var d=document.createElement("div");d.className="toast"+(bad?" bad":"");d.setAttribute("role","status");d.textContent=msg;b.appendChild(d);setTimeout(function(){d.remove()},3600)}
@@ -1495,7 +1498,7 @@ const claude={
   function teamHref(t){return "#team/"+encodeURIComponent(t.id)}
   function scrimsOf(id){return state.scrims.filter(function(x){return x.winnerId===id||x.loserId===id}).sort(function(a,b){return (a.date||0)-(b.date||0)})}
   function httpsOnly(u){u=String(u||"").trim();return /^https:\/\/[^\s]+$/i.test(u)?u.slice(0,300):""}
-  function fmtWhen(ts){try{return new Date(ts).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}catch(e){return ""}}
+  function fmtWhen(ts){try{return new Date(ts).toLocaleString(uloc()||[], {dateStyle:"medium",timeStyle:"short"})}catch(e){return ""}}
   function spark(vals){
     if(vals.length<2)return '<p class="note">Not enough approved scrims for a chart yet.</p>';
     var W=300,H=100,P=6,mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mx===mn){mx+=1;mn-=1}
@@ -2645,6 +2648,7 @@ const claude={
     try{ui.profPhoto=await resizeAvatar(t.files[0]);if(pv){pv.src=ui.profPhoto;pv.hidden=false}}
     catch(x){ui.profPhoto=null;t.value="";if(pe)pe.textContent=x.message}
   });
+  window.addEventListener("sf-lang",function(){try{if(ui.loaded)rerender()}catch(e){}});
   claude.onAuth(applyAuth);
 })();
 </script>
