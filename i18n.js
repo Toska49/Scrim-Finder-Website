@@ -798,6 +798,8 @@ var D=[
 ["Add the Hall of Fame managers list (22)","Şöhretler Salonu menajer listesini ekle (22)","Добавить список менеджеров Зала славы (22)"],
 ["Made by","Hazırlayanlar:","Авторы:"],
 ["Added 22 managers","22 menajer eklendi","Добавлено менеджеров: 22"],
+["Could not add the list.","Liste eklenemedi.","Не удалось добавить список."],
+/* extra */
 ["Could not add the list.","Liste eklenemedi.","Не удалось добавить список."]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
@@ -808,6 +810,9 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^Created by: (.+)$/,{tr:"Hazırlayan: $1",ru:"Создал: $1"}],
+ [/^Add the Managers ranking list \((\d+)\)$/,{tr:"Menajer sıralaması listesini ekle ($1)",ru:"Добавить список рейтинга менеджеров ($1)"}],
+ [/^Added (\d+) managers to the ranking$/,{tr:"Sıralamaya $1 menajer eklendi",ru:"В рейтинг добавлено менеджеров: $1"}],
  [/^Made by (.+) and (.+)$/,{tr:"Hazırlayanlar: $1 ve $2",ru:"Авторы: $1 и $2"}],
  [/^Added (\d+) managers$/,{tr:"$1 menajer eklendi",ru:"Добавлено менеджеров: $1"}],
  [/^(\d+) day\(s\) left$/,{tr:"$1 gün kaldı",ru:"Осталось дней: $1"}],
