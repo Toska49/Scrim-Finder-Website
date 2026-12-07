@@ -987,7 +987,7 @@ const claude={
       '<label>Team<select name="team">'+teamOpts+'</select></label><label>Tier<select name="tier">'+tierOpts("T3",PLAYER_TIERS)+'</select></label>'+
       '<label>K/D<input name="kd" type="number" step="0.01" min="0" value="1.00"></label><button class="btn" type="submit">Add</button></div></form>'+
     '<div class="panel"><h3>Teams ('+state.teams.length+')</h3><div id="ownerBox"></div><div class="tablewrap"><table><thead><tr><th>Team</th><th>Owner</th><th>Status</th><th>Tier</th><th>W / L / Pts</th><th></th></tr></thead><tbody>'+
-      state.teams.map(function(t){return '<tr><td>'+(t.logoId?'<img class="logo-img" style="width:28px;height:28px;vertical-align:middle;margin-right:6px" src="'+esc(logoUrl(t.logoId))+'" alt="">':'')+esc(t.name)+' <span class="meta">'+esc(t.tag)+'</span> <label class="btn ghost sm" style="cursor:pointer;display:inline-block">Logo<input type="file" accept="image/png" data-logo="'+esc(t.id)+'" hidden></label></td><td>'+esc(t.ownerNick||"—")+' <button class="btn ghost sm" data-owner="'+esc(t.id)+'" type="button">Change</button></td><td>'+(t.verified?'<span class="verified">&#10003; Verified</span>':'<span class="meta">Unverified</span>')+'</td><td><select data-ttier="'+esc(t.id)+'" aria-label="Tier">'+tierOpts(t.tier,TEAM_TIERS)+'</select></td><td>'+'<input class="wl" type="number" min="0" data-wins="'+esc(t.id)+'" value="'+(+t.wins||0)+'" aria-label="Wins"> / <input class="wl" type="number" min="0" data-losses="'+esc(t.id)+'" value="'+(+t.losses||0)+'" aria-label="Losses"> <span class="meta">Played '+((+t.wins||0)+(+t.losses||0))+'</span> <input class="wl" type="number" data-points="'+esc(t.id)+'" value="'+(+t.points||0)+'" aria-label="Points"></td><td>'+(t.verified?'':'<button class="btn sm" data-vteam="'+esc(t.id)+'" type="button">Verify</button> ')+'<button class="btn danger sm" data-delteam="'+esc(t.id)+'" type="button">Delete</button></td></tr>'}).join("")+
+      state.teams.map(function(t){return '<tr><td>'+(t.logoId?'<img class="logo-img" style="width:28px;height:28px;vertical-align:middle;margin-right:6px" src="'+esc(logoUrl(t.logoId))+'" alt="">':'')+esc(t.name)+' <span class="meta">'+esc(t.tag)+'</span> <button class="btn ghost sm" data-rename="'+esc(t.id)+'" type="button">Rename</button> <label class="btn ghost sm" style="cursor:pointer;display:inline-block">Logo<input type="file" accept="image/png" data-logo="'+esc(t.id)+'" hidden></label></td><td>'+esc(t.ownerNick||"—")+' <button class="btn ghost sm" data-owner="'+esc(t.id)+'" type="button">Change</button></td><td>'+(t.verified?'<span class="verified">&#10003; Verified</span>':'<span class="meta">Unverified</span>')+'</td><td><select data-ttier="'+esc(t.id)+'" aria-label="Tier">'+tierOpts(t.tier,TEAM_TIERS)+'</select></td><td>'+'<input class="wl" type="number" min="0" data-wins="'+esc(t.id)+'" value="'+(+t.wins||0)+'" aria-label="Wins"> / <input class="wl" type="number" min="0" data-losses="'+esc(t.id)+'" value="'+(+t.losses||0)+'" aria-label="Losses"> <span class="meta">Played '+((+t.wins||0)+(+t.losses||0))+'</span> <input class="wl" type="number" data-points="'+esc(t.id)+'" value="'+(+t.points||0)+'" aria-label="Points"></td><td>'+(t.verified?'':'<button class="btn sm" data-vteam="'+esc(t.id)+'" type="button">Verify</button> ')+'<button class="btn danger sm" data-delteam="'+esc(t.id)+'" type="button">Delete</button></td></tr>'}).join("")+
     '</tbody></table></div></div>'+
     '<div class="panel"><h3>Players ('+state.players.length+')</h3><div class="tablewrap"><table><thead><tr><th>Player</th><th>Team</th><th>Tier</th><th>K/D</th><th></th></tr></thead><tbody>'+
       state.players.map(function(p){return '<tr><td>'+esc(p.name)+' <span class="meta">'+esc(p.role||"")+(p.gameId?' · ID '+esc(p.gameId):'')+'</span></td><td><select data-pteam="'+esc(p.id)+'" aria-label="Team">'+teamSel(p.team)+'</select></td><td><select data-ptier="'+esc(p.id)+'" aria-label="Tier">'+tierOpts(p.tier,PLAYER_TIERS)+'</select></td><td><input class="wl" type="number" step="0.01" min="0" data-kd="'+esc(p.id)+'" value="'+(+p.kd||0).toFixed(2)+'" aria-label="K/D"></td><td><button class="btn danger sm" data-delplayer="'+esc(p.id)+'" type="button">Delete</button></td></tr>'}).join("")+
@@ -1139,6 +1139,26 @@ const claude={
     box.querySelectorAll("[data-sno]").forEach(function(b){b.addEventListener("click",async function(){
       try{await rejectSub("s",b.dataset.sno,reasonOf(box,b.dataset.sno));toast("Scrim rejected")}catch(e){toast("Could not reject the scrim.",true)}
     })});
+  }
+  function openRenameEditor(teamId){
+    var t=state.teams.find(function(x){return x.id===teamId});var box=document.getElementById("ownerBox");if(!t||!box)return;
+    box.innerHTML='<div class="pitem" style="flex-direction:column;align-items:stretch;margin-bottom:12px"><b>Rename '+esc(t.name)+'</b>'+
+      '<div class="f"><label>Team name<input id="rnName" maxlength="40" value="'+esc(t.name)+'"></label><label>Tag<input id="rnTag" maxlength="5" value="'+esc(t.tag)+'"></label></div>'+
+      '<p class="err" id="rnErr" role="alert"></p><div class="acts"><button class="btn sm" id="rnSave" type="button">Save</button><button class="btn ghost sm" id="rnCancel" type="button">Cancel</button></div></div>';
+    document.getElementById("rnCancel").addEventListener("click",function(){box.innerHTML=""});
+    document.getElementById("rnSave").addEventListener("click",function(){
+      var nm=document.getElementById("rnName").value.trim().slice(0,40),tg=document.getElementById("rnTag").value.trim().toUpperCase().slice(0,5),er=document.getElementById("rnErr");
+      if(!nm||!tg){er.textContent="Write both a name and a tag.";return}
+      if(state.teams.some(function(x){return x.id!==t.id&&(String(x.tag).toUpperCase()===tg)})){er.textContent="Another team already uses this tag.";return}
+      if(state.teams.some(function(x){return x.id!==t.id&&String(x.name).trim().toLowerCase()===nm.toLowerCase()})){er.textContent="Another team already uses this name.";return}
+      if(nm===t.name&&tg===t.tag){box.innerHTML="";return}
+      var old=t.name+" ["+t.tag+"]";
+      t.name=nm;t.tag=tg;
+      state.scrims.forEach(function(x){if(x.winnerId===t.id)x.winTag=tg;if(x.loserId===t.id)x.loseTag=tg});
+      if(t.ownerId)note(t.ownerId,"An admin changed your team to "+nm+" ["+tg+"].");
+      logAct("Renamed team "+old+" to "+nm+" ["+tg+"]");
+      rerender();save("Team renamed");
+    });
   }
   function openOwnerEditor(teamId){
     var t=state.teams.find(function(x){return x.id===teamId});var box=document.getElementById("ownerBox");if(!t||!box)return;
@@ -2639,6 +2659,7 @@ const claude={
         state.blacklist=state.blacklist.filter(function(x){return x.id!==b.dataset.blrm});rerender();save("Entry removed")})});
     }
     app.querySelectorAll("[data-owner]").forEach(function(b){b.addEventListener("click",function(){openOwnerEditor(b.dataset.owner)})});
+    app.querySelectorAll("[data-rename]").forEach(function(b){b.addEventListener("click",function(){openRenameEditor(b.dataset.rename)})});
     app.querySelectorAll("[data-delteam]").forEach(function(b){b.addEventListener("click",function(){var id=b.dataset.delteam;
       state.teams=state.teams.filter(function(x){return x.id!==id});state.players.forEach(function(p){if(p.team===id)p.team=""});rerender();save("Team deleted")})});
     app.querySelectorAll("[data-delplayer]").forEach(function(b){b.addEventListener("click",function(){var id=b.dataset.delplayer;

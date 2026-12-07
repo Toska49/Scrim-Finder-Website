@@ -800,7 +800,14 @@ var D=[
 ["Added 22 managers","22 menajer eklendi","Добавлено менеджеров: 22"],
 ["Could not add the list.","Liste eklenemedi.","Не удалось добавить список."],
 /* extra */
-["Could not add the list.","Liste eklenemedi.","Не удалось добавить список."]
+["Could not add the list.","Liste eklenemedi.","Не удалось добавить список."],
+/* extra */
+["Rename","Yeniden adlandır","Переименовать"],
+["Write both a name and a tag.","Hem bir isim hem de etiket yaz.","Напиши и название, и тег."],
+["Another team already uses this tag.","Başka bir takım bu etiketi kullanıyor.","Другая команда уже использует этот тег."],
+["Another team already uses this name.","Başka bir takım bu ismi kullanıyor.","Другая команда уже использует это название."],
+["Team name","Takım adı","Название команды"],
+["Team renamed","Takım yeniden adlandırıldı","Команда переименована"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -810,6 +817,8 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^Rename (.+)$/,{tr:"$1 takımını yeniden adlandır",ru:"Переименовать $1"}],
+ [/^An admin changed your team to (.+)\.$/,{tr:"Bir admin takımını $1 olarak değiştirdi.",ru:"Админ изменил название твоей команды на $1."}],
  [/^Created by: (.+)$/,{tr:"Hazırlayan: $1",ru:"Создал: $1"}],
  [/^Add the Managers ranking list \((\d+)\)$/,{tr:"Menajer sıralaması listesini ekle ($1)",ru:"Добавить список рейтинга менеджеров ($1)"}],
  [/^Added (\d+) managers to the ranking$/,{tr:"Sıralamaya $1 menajer eklendi",ru:"В рейтинг добавлено менеджеров: $1"}],
