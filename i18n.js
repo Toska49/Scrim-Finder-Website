@@ -840,7 +840,7 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
- [/^(\d+) online · (\d+) teams$/,{tr:"$1 çevrimiçi · $2 takım",ru:"$1 онлайн · $2 команд"}],
+ [/^(\d+) online · (\d+) signed in$/,{tr:"$1 çevrimiçi · $2 kişi giriş yaptı",ru:"$1 онлайн · $2 вошли"}],
  [/^Rename (.+)$/,{tr:"$1 takımını yeniden adlandır",ru:"Переименовать $1"}],
  [/^An admin changed your team to (.+)\.$/,{tr:"Bir admin takımını $1 olarak değiştirdi.",ru:"Админ изменил название твоей команды на $1."}],
  [/^Created by: (.+)$/,{tr:"Hazırlayan: $1",ru:"Создал: $1"}],

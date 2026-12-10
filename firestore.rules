@@ -154,6 +154,12 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == me() || isAdmin());
     }
 
+    // Sign-in counter: one anonymous doc per user who ever signed in (no personal data). Everyone reads.
+    match /signins/{id} {
+      allow read: if true;
+      allow write: if (signedIn() && id == me() && request.resource.data.keys().hasOnly(['t'])) || isAdmin();
+    }
+
     // Sponsors: everyone reads, only admins write.
     match /sponsors/{id} { allow read: if true; allow write: if isAdmin(); }
 
