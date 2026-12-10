@@ -963,6 +963,7 @@ function tx(en,l){
 }
 function doText(n){
   var rec=store.get(n),cur=n.nodeValue;
+  var pp=n.parentNode;if(pp&&pp.nodeName==="OPTION"&&!pp.hasAttribute("value")&&!(rec&&rec.out===cur)&&String(cur).trim())pp.setAttribute("value",String(cur).trim());
   if(rec&&rec.out===cur){/* ours: keep original */}
   else{rec={orig:cur,out:cur};store.set(n,rec);}
   var o=tx(rec.orig,lang);

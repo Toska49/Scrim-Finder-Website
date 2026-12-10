@@ -1154,7 +1154,7 @@ const claude={
       return Promise.race([db.collection(coll).doc(id).delete(),new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},SUB_TIMEOUT)})]);
     });
   }
-  function readSnap(snap){return snap.docs.map(function(d){var x=Object.assign({},d.data()||{});x.id=d.id;return x}).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)})}
+  function readSnap(snap){return snap.docs.map(function(d){var x=Object.assign({},d.data()||{});x.id=d.id;if(x.tier==="Tiersiz"||x.tier==="\u0411\u0435\u0437 \u0442\u0438\u0440\u0430")x.tier="Tierless";return x}).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)})}
   async function startInbox(){
     if(ui.unsub||ui.unsubP||ui.unsubS)return;
     ui.pendingState="loading";ui.pendingPState="loading";ui.pendingSState="loading";
