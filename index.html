@@ -444,10 +444,15 @@ body:not([data-route="home"]) .hero{display:none}
 .tabbar .pb svg{width:24px;height:24px;stroke:none}
 .tabbar a.mid span:last-child{color:var(--fg);font-weight:700}
 }
+
+/* ---- new year ---- */
+.lw{position:relative;display:inline-flex;flex:none}
+.lw .hat{position:absolute;left:-6px;top:-9px;width:62%;height:auto;transform:rotate(-14deg);transform-origin:80% 90%;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 </style>
 </head><body>
 <header class="bar"><div class="wrap">
-  <a class="logo" href="#home"><img class="logoimg gold" id="siteLogo" src="logo-blue.png" alt="SF"><span class="lt"><b>ScrimFinder</b><small id="hdrSub"></small></span></a>
+  <a class="logo" href="#home"><span class="lw"><img class="logoimg gold" id="siteLogo" src="logo-blue.png" alt="SF"><svg class="hat" viewBox="0 0 64 56" aria-hidden="true"><path d="M6 40C8 20 22 6 44 8c-8 6-10 14-8 26z" fill="#d6262c"/><path d="M44 8c6 2 10 8 10 16l-3 12-15-2c-2-12 0-20 8-26z" fill="#b81c22"/><circle cx="53" cy="10" r="7" fill="#fff"/><path d="M2 38c0-5 4-8 10-7l36 6c6 1 9 5 8 9-1 4-6 6-11 5L12 45c-6-1-10-3-10-7z" fill="#fff"/></svg></span><span class="lt"><b>ScrimFinder</b><small id="hdrSub"></small></span></a>
   <div class="hdr-right">
     <button class="theme" id="authBtn" type="button">Sign in</button>
     <span class="theme live" id="liveBox" role="status" aria-live="off" title="People on the site right now" hidden><i class="dot" aria-hidden="true"></i><b id="liveN">1</b><span class="lw">online</span></span>
@@ -2139,6 +2144,23 @@ const claude={
   var PRES_BEAT=90000,PRES_LIVE=210000,presId="",presOn=false,presBusy=false;
   try{presId=localStorage.getItem("sf-sid")||"";if(!presId){presId=Math.random().toString(36).slice(2,10);localStorage.setItem("sf-sid",presId)}}catch(e){}
   if(!presId)presId=Math.random().toString(36).slice(2,10);
+
+  (function(){
+    var rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
+    if(rm)return;
+    var c=document.createElement("canvas");c.id="snow";c.setAttribute("aria-hidden","true");document.body.appendChild(c);
+    var x=c.getContext("2d"),W=0,H=0,P=[],dpr=Math.min(2,window.devicePixelRatio||1);
+    function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+      var n=Math.round(Math.min(110,Math.max(40,W/12)));while(P.length<n)P.push(mk(true));P.length=n}
+    function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:-10,r:1+Math.random()*2.6,v:.5+Math.random()*1.1,d:Math.random()*6.28,s:.4+Math.random()*.8}}
+    size();addEventListener("resize",size);
+    function tick(){
+      if(!document.hidden){x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.9)";x.shadowColor="rgba(70,110,170,.55)";x.shadowBlur=3;x.beginPath();
+        P.forEach(function(p){p.d+=.012;p.y+=p.v*p.r*.45+.3;p.x+=Math.sin(p.d)*p.s;if(p.y>H+5||p.x<-10||p.x>W+10){Object.assign(p,mk(false));p.x=Math.random()*W}
+          x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,6.283)});x.fill()}
+      requestAnimationFrame(tick)}
+    tick();
+  })();
   function presShow(n){setTimeout(hdrSub,0);var b=document.getElementById("liveBox"),c=document.getElementById("liveN");if(!b||!c)return;c.textContent=String(Math.max(1,n));b.hidden=false;b.title=n+" "+(n===1?"person is":"people are")+" on the site right now"}
   async function presTick(){
     if(presBusy||document.hidden)return;presBusy=true;
