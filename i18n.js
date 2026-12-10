@@ -830,7 +830,13 @@ var D=[
 ["Not signed in","Giriş yapılmadı","Вы не вошли"],
 ["Online","Çevrimiçi","Онлайн"],
 ["Theme","Tema","Тема"],
-["Quick navigation","Hızlı gezinme","Быстрая навигация"]
+["Quick navigation","Hızlı gezinme","Быстрая навигация"],
+/* extra */
+["Snow","Kar","Снег"],
+["Back to top","Başa dön","Наверх"],
+["Footer","Alt bilgi","Нижнее меню"],
+["Hall of Fame","Hall of Fame","Зал славы"],
+["Find scrims. Climb the ranks.","Scrim bul. Sıralamada yüksel.","Находи скримы. Поднимайся в рейтинге."]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -840,6 +846,7 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^SF Network © 2026 · Find scrims\. Climb the ranks\.$/,{tr:"SF Network © 2026 · Scrim bul. Sıralamada yüksel.",ru:"SF Network © 2026 · Находи скримы. Поднимайся в рейтинге."}],
  [/^(\d+) online · (\d+) signed in$/,{tr:"$1 çevrimiçi · $2 kişi giriş yaptı",ru:"$1 онлайн · $2 вошли"}],
  [/^Rename (.+)$/,{tr:"$1 takımını yeniden adlandır",ru:"Переименовать $1"}],
  [/^An admin changed your team to (.+)\.$/,{tr:"Bir admin takımını $1 olarak değiştirdi.",ru:"Админ изменил название твоей команды на $1."}],
