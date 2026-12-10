@@ -807,7 +807,30 @@ var D=[
 ["Another team already uses this tag.","Başka bir takım bu etiketi kullanıyor.","Другая команда уже использует этот тег."],
 ["Another team already uses this name.","Başka bir takım bu ismi kullanıyor.","Другая команда уже использует это название."],
 ["Team name","Takım adı","Название команды"],
-["Team renamed","Takım yeniden adlandırıldı","Команда переименована"]
+["Team renamed","Takım yeniden adlandırıldı","Команда переименована"],
+/* extra */
+["Find Scrim","Scrim Bul","Найти скрим"],
+["Rankings","Sıralamalar","Рейтинги"],
+["Find a scrim","Scrim bul","Найти скрим"],
+["Open the Scrim Finder","Scrim Finder'ı aç","Открыть Scrim Finder"],
+["Dashboard shortcuts","Panel kısayolları","Быстрый доступ"],
+["Seasons, tiers and champions","Sezonlar, tierler ve şampiyonlar","Сезоны, тиры и чемпионы"],
+["Browse registered teams","Kayıtlı takımlara göz at","Список зарегистрированных команд"],
+["Find players and K/D","Oyuncuları ve K/D'yi bul","Игроки и K/D"],
+["Bring your team to the network","Takımını ağa getir","Добавь свою команду в сеть"],
+["Recent matches and scores","Son maçlar ve skorlar","Последние матчи и счёт"],
+["Cups and tournaments","Kupalar ve turnuvalar","Кубки и турниры"],
+["Legends of the network","Ağın efsaneleri","Легенды сети"],
+["Recruit or get recruited","Oyuncu ara ya da takım bul","Набор в команду и поиск"],
+["Requests and chats","İstekler ve sohbetler","Запросы и чаты"],
+["Contact the staff","Yetkililere ulaş","Связаться с командой"],
+["Find Team / Players","Takım / Oyuncu Ara","Поиск команды / игроков"],
+["Sponsored","Sponsorlu","Спонсор"],
+["Sign in with Google","Google ile giriş yap","Войти через Google"],
+["Not signed in","Giriş yapılmadı","Вы не вошли"],
+["Online","Çevrimiçi","Онлайн"],
+["Theme","Tema","Тема"],
+["Quick navigation","Hızlı gezinme","Быстрая навигация"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -817,6 +840,7 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^(\d+) online · (\d+) teams$/,{tr:"$1 çevrimiçi · $2 takım",ru:"$1 онлайн · $2 команд"}],
  [/^Rename (.+)$/,{tr:"$1 takımını yeniden adlandır",ru:"Переименовать $1"}],
  [/^An admin changed your team to (.+)\.$/,{tr:"Bir admin takımını $1 olarak değiştirdi.",ru:"Админ изменил название твоей команды на $1."}],
  [/^Created by: (.+)$/,{tr:"Hazırlayan: $1",ru:"Создал: $1"}],
