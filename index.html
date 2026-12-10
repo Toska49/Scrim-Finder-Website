@@ -378,9 +378,10 @@ body{overflow-x:clip}
 .car{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--surface2)}
 .car-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .car-track::-webkit-scrollbar{display:none}
-.slide{flex:0 0 100%;scroll-snap-align:start;position:relative;aspect-ratio:21/9;min-height:150px;background:#000}
+.slide{flex:0 0 100%;scroll-snap-align:start;position:relative;aspect-ratio:8/3;background:#000}
 .slide .bannerlink{max-width:none;width:100%;height:100%}
-.slide video.banner{width:100%;height:100%;object-fit:cover;display:block}
+.slide video.banner{width:100%;height:100%;object-fit:contain;display:block}
+.bhat{position:absolute;left:8%;top:1%;width:14%;height:auto;transform:rotate(-16deg);transform-origin:80% 90%;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .s-sp .simg{width:100%;height:100%;object-fit:cover;display:block}
 .s-sp .slink{position:absolute;inset:0}
 .s-sp .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-weight:800;font-size:17px;pointer-events:none}
@@ -402,7 +403,7 @@ body{overflow-x:clip}
 .dic{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);display:grid;place-items:center}
 .dic svg,.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dcard b{display:block;font-size:15px}.dcard small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-@media(min-width:821px){.dgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.tabbar{display:none}.slide{aspect-ratio:3/1}.car{max-width:960px}}
+@media(min-width:821px){.dgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.tabbar{display:none}.slide{aspect-ratio:8/3}.car{max-width:960px}}
 .nav .ic,#nav .ic{display:none}#nav .chev{display:none}
 .drawer-foot{margin-top:14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .usercard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--fg);cursor:pointer;font:inherit}
@@ -422,7 +423,7 @@ body.signed #authBtn{display:none}
 .hdr-right>*{flex:0 0 auto}
 body:not([data-route="home"]) .hero{display:none}
 .hero{padding-block:12px 0}.hero p{display:none}.hero .stats{display:none}.hero-row{margin:0}
-.car{border-radius:16px}.slide{aspect-ratio:16/8}
+.car{border-radius:16px}
 .drawer{right:auto;left:0;width:min(330px,88vw);border-left:0;border-right:1px solid var(--line);border-radius:0 22px 22px 0;transform:translateX(-100%);overflow-y:auto}
 .drawer nav{gap:2px}
 #nav .ngrp>button{pointer-events:none;font-size:11.5px;letter-spacing:.14em;color:var(--muted);padding:14px 6px 6px;background:none;border:0;font-style:normal}
@@ -473,7 +474,7 @@ body:not([data-route="home"]) .hero{display:none}
 <nav class="tabbar" id="tabbar" aria-label="Quick navigation"></nav>
 
 <section class="hero"><div class="wrap">
-  <div class="car" id="car"><div class="car-track" id="carTrack"><div class="slide s-sf"><a class="bannerlink" href="#bio" aria-label="Open Bio page"><video class="banner" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-label="SF Network ScrimFinder banner"></video></a></div></div><div class="car-dots" id="carDots"></div></div>
+  <div class="car" id="car"><div class="car-track" id="carTrack"><div class="slide s-sf"><svg class="bhat" viewBox="0 0 64 56" aria-hidden="true"><path d="M6 40C8 20 22 6 44 8c-8 6-10 14-8 26z" fill="#d6262c"/><path d="M44 8c6 2 10 8 10 16l-3 12-15-2c-2-12 0-20 8-26z" fill="#b81c22"/><circle cx="53" cy="10" r="7" fill="#fff"/><path d="M2 38c0-5 4-8 10-7l36 6c6 1 9 5 8 9-1 4-6 6-11 5L12 45c-6-1-10-3-10-7z" fill="#fff"/></svg><a class="bannerlink" href="#bio" aria-label="Open Bio page"><video class="banner" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-label="SF Network ScrimFinder banner"></video></a></div></div><div class="car-dots" id="carDots"></div></div>
   <div class="hero-row"><p>Find your next scrim. Browse teams and players, check the tier lists, and register your team.</p>
   <div class="stats" id="stats"></div></div>
 </div></section>
