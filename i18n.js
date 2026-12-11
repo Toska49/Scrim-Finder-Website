@@ -836,7 +836,11 @@ var D=[
 ["Back to top","Başa dön","Наверх"],
 ["Footer","Alt bilgi","Нижнее меню"],
 ["Hall of Fame","Hall of Fame","Зал славы"],
-["Find scrims. Climb the ranks.","Scrim bul. Sıralamada yüksel.","Находи скримы. Поднимайся в рейтинге."]
+["Find scrims. Climb the ranks.","Scrim bul. Sıralamada yüksel.","Находи скримы. Поднимайся в рейтинге."],
+/* extra */
+["Sakura","Sakura","Сакура"],
+["Desert","Çöl","Пустыня"],
+["Minecraft","Minecraft","Minecraft"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
