@@ -840,7 +840,9 @@ var D=[
 /* extra */
 ["Sakura","Sakura","Сакура"],
 ["Desert","Çöl","Пустыня"],
-["Minecraft","Minecraft","Minecraft"]
+["Minecraft","Minecraft","Minecraft"],
+/* extra */
+["Petals","Yapraklar","Лепестки"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}

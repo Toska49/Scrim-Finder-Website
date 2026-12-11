@@ -507,6 +507,9 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-block:26px}
 :root[data-skin="sakura"] .btn:not(.ghost):not(.danger){background:linear-gradient(90deg,var(--accent),var(--accent2))}
 
 :root[data-skin="minecraft"] body{background-image:linear-gradient(rgba(16,21,13,.86),rgba(16,21,13,.86)),url(bg-minecraft.png);background-size:auto,min(340px,80vw) min(340px,80vw);background-repeat:no-repeat,repeat;background-attachment:fixed,fixed}
+
+:root[data-skin="sakura"] .dtheme.snowt{display:flex}
+:root[data-skin="sakura"] body{background-image:linear-gradient(rgba(25,11,20,.42),rgba(25,11,20,.72)),url(bg-sakura.jpg);background-size:auto,cover;background-position:center,center top;background-repeat:no-repeat;background-attachment:fixed,fixed}
 </style>
 </head><body>
 <header class="bar"><div class="wrap">
@@ -526,7 +529,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-block:26px}
   <nav id="nav" aria-label="Main menu"></nav>
   <div class="drawer-foot"><button class="usercard" id="drawUser" type="button"></button><label class="dtheme"><span>Theme</span>
 <select class="theme" id="skinSel" aria-label="Theme"><option value="blue">Blue</option><option value="light">Light</option><option value="standoff2">Standoff 2</option><option value="cs2">CS 2</option><option value="gta6">GTA 6</option><option value="gold">Gold</option><option value="sakura">Sakura</option><option value="desert">Desert</option><option value="minecraft">Minecraft</option></select>
-</label><label class="dtheme snowt"><span>Snow</span><input type="checkbox" id="snowTog" checked></label>
+</label><label class="dtheme snowt"><span id="fxLbl">Snow</span><input type="checkbox" id="snowTog" checked></label>
 <button class="btn ghost sm" id="drawOut" type="button" hidden>Sign out</button></div>
 </aside>
 <nav class="tabbar" id="tabbar" aria-label="Quick navigation"></nav>
@@ -2216,25 +2219,41 @@ const claude={
   if(!presId)presId=Math.random().toString(36).slice(2,10);
 
   (function(){
-    /* New Year theme runs until the end of 3 Jan 2027 (23 days from 11 Dec 2026), then switches itself off */
-    if(Date.now()>=new Date(2027,0,4).getTime())return;
-    document.documentElement.classList.add("xmas");
+    /* Falling effects: snow during the New Year window (until the end of 3 Jan 2027); pink petals on the Sakura theme all year */
+    var de=document.documentElement,XEND=new Date(2027,0,4).getTime(),xm=Date.now()<XEND;
+    if(xm)de.classList.add("xmas");
     var rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
-    if(rm)return;
-    var tog=document.getElementById("snowTog"),on=true;try{on=localStorage.getItem("sf-snow")!=="off"}catch(e){}
-    if(tog){tog.checked=on;tog.addEventListener("change",function(){on=tog.checked;try{localStorage.setItem("sf-snow",on?"on":"off")}catch(e){}c.style.display=on?"":"none"})}
+    var tog=document.getElementById("snowTog"),lbl=document.getElementById("fxLbl"),on=true;
+    try{on=localStorage.getItem("sf-snow")!=="off"}catch(e){}
     var c=document.createElement("canvas");c.id="snow";c.setAttribute("aria-hidden","true");document.body.appendChild(c);
-    var x=c.getContext("2d"),W=0,H=0,P=[],dpr=Math.min(2,window.devicePixelRatio||1);
+    var x=c.getContext("2d"),W=0,H=0,P=[],dpr=Math.min(2,window.devicePixelRatio||1),mode="";
+    function getMode(){return de.getAttribute("data-skin")==="sakura"?"petal":(xm?"snow":"")}
+    function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:-12,r:mode==="petal"?4+Math.random()*4:1+Math.random()*2.6,v:.5+Math.random()*1.1,d:Math.random()*6.28,s:.4+Math.random()*.8,a:Math.random()*6.28,ra:(Math.random()-.5)*.06}}
     function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
-      var n=Math.round(Math.min(110,Math.max(40,W/12)));while(P.length<n)P.push(mk(true));P.length=n}
-    function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:-10,r:1+Math.random()*2.6,v:.5+Math.random()*1.1,d:Math.random()*6.28,s:.4+Math.random()*.8}}
-    size();addEventListener("resize",size);
+      var n=Math.round(Math.min(mode==="petal"?45:110,Math.max(mode==="petal"?18:40,W/(mode==="petal"?20:12))));while(P.length<n)P.push(mk(true));P.length=n}
+    function sync(){
+      var m=getMode();if(m!==mode){mode=m;P=[]}
+      if(lbl)lbl.textContent=mode==="petal"?"Petals":"Snow";
+      c.style.display=(mode&&on&&!rm)?"":"none";size();
+    }
+    if(tog){tog.checked=on;tog.addEventListener("change",function(){on=tog.checked;try{localStorage.setItem("sf-snow",on?"on":"off")}catch(e){}sync()})}
+    addEventListener("resize",size);
+    new MutationObserver(sync).observe(de,{attributes:true,attributeFilter:["data-skin","data-theme"]});
+    sync();
     function tick(){
-      if(!document.hidden){x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.9)";x.shadowColor="rgba(70,110,170,.55)";x.shadowBlur=3;x.beginPath();
-        P.forEach(function(p){p.d+=.012;p.y+=p.v*p.r*.45+.3;p.x+=Math.sin(p.d)*p.s;if(p.y>H+5||p.x<-10||p.x>W+10){Object.assign(p,mk(false));p.x=Math.random()*W}
-          x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,6.283)});x.fill()}
+      if(!document.hidden&&c.style.display!=="none"){
+        x.clearRect(0,0,W,H);
+        if(mode==="petal"){
+          P.forEach(function(p){p.d+=.012;p.a+=p.ra;p.y+=p.v*.9+.5;p.x+=Math.sin(p.d)*p.s+.25;if(p.y>H+12||p.x>W+12){Object.assign(p,mk(false));p.x=Math.random()*W}
+            x.save();x.translate(p.x,p.y);x.rotate(p.a);x.scale(1,.55+.45*Math.abs(Math.sin(p.d*1.6)));
+            x.fillStyle="rgba(255,"+(128+((p.r*6)|0))+",185,.92)";x.beginPath();x.moveTo(0,-p.r);x.bezierCurveTo(p.r,-p.r*.8,p.r,p.r*.6,0,p.r);x.bezierCurveTo(-p.r,p.r*.6,-p.r,-p.r*.8,0,-p.r);x.fill();x.restore()});
+        }else{
+          x.fillStyle="rgba(255,255,255,.9)";x.shadowColor="rgba(70,110,170,.55)";x.shadowBlur=3;x.beginPath();
+          P.forEach(function(p){p.d+=.012;p.y+=p.v*p.r*.45+.3;p.x+=Math.sin(p.d)*p.s;if(p.y>H+5||p.x<-10||p.x>W+10){Object.assign(p,mk(false));p.x=Math.random()*W}
+            x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,6.283)});x.fill();x.shadowBlur=0;
+        }
+      }
       requestAnimationFrame(tick)}
-    c.style.display=on?"":"none";
     tick();
   })();
   (function(){
