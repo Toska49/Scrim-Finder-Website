@@ -508,7 +508,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-block:26px}
 
 :root[data-skin="minecraft"] body{background-image:linear-gradient(rgba(16,21,13,.86),rgba(16,21,13,.86)),url(bg-minecraft.png);background-size:auto,min(340px,80vw) min(340px,80vw);background-repeat:no-repeat,repeat;background-attachment:fixed,fixed}
 
-:root[data-skin="sakura"] .dtheme.snowt{display:flex}
+:root[data-skin="sakura"] .dtheme.snowt,:root[data-skin="desert"] .dtheme.snowt,:root[data-skin="minecraft"] .dtheme.snowt{display:flex}
 :root[data-skin="sakura"] body{background-image:linear-gradient(rgba(25,11,20,.42),rgba(25,11,20,.72)),url(bg-sakura.jpg);background-size:auto,cover;background-position:center,center top;background-repeat:no-repeat;background-attachment:fixed,fixed}
 </style>
 </head><body>
@@ -2227,13 +2227,13 @@ const claude={
     try{on=localStorage.getItem("sf-snow")!=="off"}catch(e){}
     var c=document.createElement("canvas");c.id="snow";c.setAttribute("aria-hidden","true");document.body.appendChild(c);
     var x=c.getContext("2d"),W=0,H=0,P=[],dpr=Math.min(2,window.devicePixelRatio||1),mode="";
-    function getMode(){return de.getAttribute("data-skin")==="sakura"?"petal":(xm?"snow":"")}
-    function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:-12,r:mode==="petal"?4+Math.random()*4:1+Math.random()*2.6,v:.5+Math.random()*1.1,d:Math.random()*6.28,s:.4+Math.random()*.8,a:Math.random()*6.28,ra:(Math.random()-.5)*.06}}
+    function getMode(){var k=de.getAttribute("data-skin");return k==="sakura"?"petal":k==="desert"?"sand":k==="minecraft"?"block":(xm?"snow":"")}
+    function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:-12,r:mode==="petal"?4+Math.random()*4:mode==="block"?3+Math.random()*4:mode==="sand"?.8+Math.random()*1.6:1+Math.random()*2.6,v:.5+Math.random()*1.1,d:Math.random()*6.28,s:.4+Math.random()*.8,a:Math.random()*6.28,ra:(Math.random()-.5)*.06}}
     function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
-      var n=Math.round(Math.min(mode==="petal"?45:110,Math.max(mode==="petal"?18:40,W/(mode==="petal"?20:12))));while(P.length<n)P.push(mk(true));P.length=n}
+      var big=mode==="petal"||mode==="block",n=Math.round(Math.min(mode==="sand"?90:big?45:110,Math.max(big?18:40,W/(big?20:12))));while(P.length<n)P.push(mk(true));P.length=n}
     function sync(){
       var m=getMode();if(m!==mode){mode=m;P=[]}
-      if(lbl)lbl.textContent=mode==="petal"?"Petals":"Snow";
+      if(lbl)lbl.textContent=mode==="petal"?"Petals":mode==="sand"?"Sand":mode==="block"?"Blocks":"Snow";
       c.style.display=(mode&&on&&!rm)?"":"none";size();
     }
     if(tog){tog.checked=on;tog.addEventListener("change",function(){on=tog.checked;try{localStorage.setItem("sf-snow",on?"on":"off")}catch(e){}sync()})}
@@ -2247,6 +2247,13 @@ const claude={
           P.forEach(function(p){p.d+=.012;p.a+=p.ra;p.y+=p.v*.9+.5;p.x+=Math.sin(p.d)*p.s+.25;if(p.y>H+12||p.x>W+12){Object.assign(p,mk(false));p.x=Math.random()*W}
             x.save();x.translate(p.x,p.y);x.rotate(p.a);x.scale(1,.55+.45*Math.abs(Math.sin(p.d*1.6)));
             x.fillStyle="rgba(255,"+(128+((p.r*6)|0))+",185,.92)";x.beginPath();x.moveTo(0,-p.r);x.bezierCurveTo(p.r,-p.r*.8,p.r,p.r*.6,0,p.r);x.bezierCurveTo(-p.r,p.r*.6,-p.r,-p.r*.8,0,-p.r);x.fill();x.restore()});
+        }else if(mode==="sand"){
+          x.fillStyle="rgba(240,180,106,.75)";x.beginPath();
+          P.forEach(function(p){p.d+=.02;p.y+=Math.sin(p.d)*.4+.15;p.x+=p.v*2.4+1.2;if(p.x>W+8){Object.assign(p,mk(true));p.x=-8;p.y=Math.random()*H}
+            x.rect(p.x,p.y,p.r*2.2,p.r*.7)});x.fill();
+        }else if(mode==="block"){
+          P.forEach(function(p){p.d+=.01;p.a+=p.ra*.3;p.y+=p.v*.7+.35;p.x+=Math.sin(p.d)*.4;if(p.y>H+10){Object.assign(p,mk(false));p.x=Math.random()*W}
+            var q=Math.round(p.r);x.fillStyle=(q%2?"rgba(95,191,60,.85)":"rgba(139,100,56,.85)");x.fillRect(Math.round(p.x),Math.round(p.y),q,q);x.fillStyle="rgba(255,255,255,.18)";x.fillRect(Math.round(p.x),Math.round(p.y),q,1)});
         }else{
           x.fillStyle="rgba(255,255,255,.9)";x.shadowColor="rgba(70,110,170,.55)";x.shadowBlur=3;x.beginPath();
           P.forEach(function(p){p.d+=.012;p.y+=p.v*p.r*.45+.3;p.x+=Math.sin(p.d)*p.s;if(p.y>H+5||p.x<-10||p.x>W+10){Object.assign(p,mk(false));p.x=Math.random()*W}
@@ -2924,13 +2931,15 @@ const claude={
   (function(){
     var sel=document.getElementById("skinSel"),el=document.documentElement;
     function current(){var sk=el.getAttribute("data-skin");if(sk)return sk;var t=el.getAttribute("data-theme");return t?(t==="light"?"light":"blue"):(matchMedia("(prefers-color-scheme: dark)").matches?"blue":"light")}
-    function apply(v){
+    function apply(v,fromSync){
       if(v==="light"){el.setAttribute("data-theme","light");el.removeAttribute("data-skin")}
       else{el.setAttribute("data-theme","dark");if(v==="blue")el.removeAttribute("data-skin");else el.setAttribute("data-skin",v)}
       try{localStorage.setItem("sf-skin",v)}catch(e){}
+      if(!fromSync&&ui.myId)claude.use("db").then(function(db){return db.collection("users").doc(ui.myId).update({skin:v})}).catch(function(){});
     }
     sel.value=current();
     sel.addEventListener("change",function(){apply(sel.value)});
+    window.sfSkin={current:current,sync:function(v){if(!v||!sel.querySelector('option[value="'+v+'"]')||v===current())return;apply(v,true);sel.value=v}};
   })();
   var navTimer=null;
   window.addEventListener("hashchange",function(){
@@ -2968,7 +2977,7 @@ const claude={
     ui.myId=u?u.uid:null;ui.photo=(u&&u.photoURL)||"";ui.dname=(u&&u.displayName)||"";
     ui.adminNick=ADMIN_EMAILS[em]||"";ui.unlocked=!!ui.adminNick;
     stopLive();renderAuthBtn();renderMe();if(u)startProfiles();
-    if(u){claude.use("db").then(function(db){db.collection("users").doc(u.uid).set({name:u.displayName||"Player"});db.collection("signins").doc(u.uid).set({t:Date.now()})}).catch(function(){});startLive()}
+    if(u){claude.use("db").then(function(db){db.collection("users").doc(u.uid).get().then(function(sn){var d=(sn&&sn.exists&&sn.data())||{};if(d.skin&&window.sfSkin)window.sfSkin.sync(d.skin);return db.collection("users").doc(u.uid).set({name:u.displayName||"Player",skin:window.sfSkin?window.sfSkin.current():(d.skin||"blue")})}).catch(function(){});db.collection("signins").doc(u.uid).set({t:Date.now()})}).catch(function(){});startLive()}
     softRerender();
   }
   var firstLoaded={};
