@@ -884,7 +884,10 @@ var D=[
 ["Head to head","Aralarındaki maçlar","Личные встречи"],
 ["These teams have not played each other yet.","Bu takımlar henüz karşılaşmadı.","Эти команды ещё не играли друг с другом."],
 ["Win rate","Kazanma oranı","Процент побед"],
-["Played","Oynanan","Сыграно"]
+["Played","Oynanan","Сыграно"],
+/* extra */
+["Filter by name, team or action","İsim, takım veya işleme göre filtrele","Фильтр по имени, команде или действию"],
+["No matching actions.","Eşleşen işlem yok.","Нет подходящих действий."]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -894,6 +897,7 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^Suspicious: these two teams already have (\d+) approved scrims in the last 7 days\.$/,{tr:"Şüpheli: bu iki takımın son 7 günde zaten $1 onaylı scrimi var.",ru:"Подозрительно: у этих команд уже $1 одобренных скримов за последние 7 дней."}],
  [/^SF Network © 2026 · Find scrims\. Climb the ranks\.$/,{tr:"SF Network © 2026 · Scrim bul. Sıralamada yüksel.",ru:"SF Network © 2026 · Находи скримы. Поднимайся в рейтинге."}],
  [/^(\d+) online · (\d+) signed in$/,{tr:"$1 çevrimiçi · $2 kişi giriş yaptı",ru:"$1 онлайн · $2 вошли"}],
  [/^Rename (.+)$/,{tr:"$1 takımını yeniden adlandır",ru:"Переименовать $1"}],

@@ -1115,6 +1115,8 @@ const claude={
       var w=findTeamByTag(r.winTag),l=findTeamByTag(r.loseTag);
       var warn=!w?'<div class="err">Unknown winner tag.</div>':(l&&w.id===l.id?'<div class="err">Same team on both sides.</div>':(!l?'<div class="meta">Loser not registered: only the winner gets points.</div>':''));
       var dup=dupShot(r),dm=sameMatchDone(r);
+      var rp=(w&&l&&w.id!==l.id)?repeatPair(w.id,l.id):0;
+      warn+=(rp>=3?'<div class="err">Suspicious: these two teams already have '+rp+' approved scrims in the last 7 days.</div>':'');
       warn+=(dup?'<div class="err">Duplicate: '+esc(dup)+'</div>':'')+(dm?'<div class="err">Same teams and score were already approved in the last 48 hours.</div>':'');
       return '<div class="pitem"><input type="checkbox" class="bk" data-bk="'+esc(r.id)+'" aria-label="Select"><div><b>'+esc(r.winTag)+'</b> beat <b>'+esc(r.loseTag)+'</b> · '+esc(r.score)+warn+'</div>'+
         (validShot(r.ss)?'<img class="shot" data-shot src="'+r.ss+'" alt="Screenshot">':'')+ocrBlock(r)+
@@ -1804,9 +1806,12 @@ const claude={
       var href=r.type==="team"?"#team/"+encodeURIComponent(r.targetId):r.type==="profile"?"#profile/"+encodeURIComponent(r.targetId):"#scrim-results";
       return '<div class="pitem"><div><b>'+(r.type==="scrim"?"Dispute":"Report")+': <a href="'+esc(href)+'">'+esc(r.label)+'</a></b>'+(r.status==="done"?' <span class="meta">Resolved</span>':'')+'<div class="bio">'+esc(r.reason)+'</div><div class="meta">From '+esc(r.nick||"user")+' · '+fmtDate(r.createdAt)+'</div></div><div class="acts">'+(r.status==="done"?'':'<button class="btn sm" data-act="repok" data-id="'+esc(r.id)+'" type="button">Resolve</button>')+'<button class="btn danger sm" data-act="repdel" data-id="'+esc(r.id)+'" type="button">Delete</button></div></div>'}).join("")+'</div>';
   }
-  function adminLogPanel(){return '<div class="panel"><h3>Admin log</h3><div id="adminLog">'+adminLogHtml()+'</div></div>'}
+  function repeatPair(a,b){var cut=Date.now()-7*864e5;return state.scrims.filter(function(x){return (x.date||0)>=cut&&((x.winnerId===a&&x.loserId===b)||(x.winnerId===b&&x.loserId===a))}).length}
+  function adminLogPanel(){return '<div class="panel"><h3>Admin log</h3><label class="f" style="margin-bottom:10px"><input id="logQ" type="search" placeholder="Filter by name, team or action" value="'+esc(ui.logQ||"")+'" autocomplete="off"></label><div id="adminLog">'+adminLogHtml()+'</div></div>'}
   function adminLogHtml(){
-    var l=ui.adminlog.slice().sort(function(a,b){return (b.at||0)-(a.at||0)}).slice(0,50);if(!l.length)return '<div class="empty">No actions logged yet.</div>';
+    var q=String(ui.logQ||"").trim().toLowerCase(),l=ui.adminlog.slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
+    if(q)l=l.filter(function(x){return (String(x.admin)+" "+String(x.text)).toLowerCase().indexOf(q)>-1});
+    l=l.slice(0,q?200:50);if(!l.length)return '<div class="empty">'+(q?'No matching actions.':'No actions logged yet.')+'</div>';
     return '<div class="pend">'+l.map(function(x){return '<div class="pitem"><div><b>'+esc(x.admin)+'</b> '+esc(x.text)+'</div><span class="meta">'+esc(fmtWhen(x.at))+'</span></div>'}).join("")+'</div>';
   }
   async function logAct(text){try{if(!ui.unlocked||!ui.myId)return;var db=await dbp();await db.collection("adminlog").add({admin:ui.adminNick||"Admin",text:String(text).slice(0,200),at:Date.now()})}catch(e){}}
@@ -2394,6 +2399,7 @@ const claude={
   function admBind(){
     var q=document.getElementById("adminQ");
     if(q)q.addEventListener("input",function(){ui.admQ=q.value;admFilter()});
+    var lq=document.getElementById("logQ");if(lq)lq.addEventListener("input",function(){ui.logQ=lq.value;var a=document.getElementById("adminLog");if(a)a.innerHTML=adminLogHtml()});
     var tf=document.getElementById("tfSel");
     if(tf)tf.addEventListener("change",function(){var b=document.getElementById("tfBox");if(b)b.innerHTML=teamFileHtml(tf.value)});
     admFilter();admStats();
