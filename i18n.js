@@ -911,7 +911,9 @@ var D=[
 ["Could not save the bracket","Eşleşme ağacı kaydedilemedi","Не удалось сохранить сетку"],
 ["Pick a date","Bir tarih seç","Выбери дату"],
 /* extra */
-["New Year","Yılbaşı","Новый год"]
+["New Year","Yılbaşı","Новый год"],
+/* extra */
+
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -921,6 +923,7 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^Show more \((\d+)\)$/,{tr:"Daha fazla göster ($1)",ru:"Показать ещё ($1)"}],
  [/^Round (\d+)$/,{tr:"$1. tur",ru:"Раунд $1"}],
  [/^(\d+)\/(\d+) teams$/,{tr:"$1/$2 takım",ru:"$1/$2 команд"}],
  [/^Join with (.+)$/,{tr:"$1 ile katıl",ru:"Участвовать: $1"}],
