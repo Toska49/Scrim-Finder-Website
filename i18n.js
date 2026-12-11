@@ -887,7 +887,29 @@ var D=[
 ["Played","Oynanan","Сыграно"],
 /* extra */
 ["Filter by name, team or action","İsim, takım veya işleme göre filtrele","Фильтр по имени, команде или действию"],
-["No matching actions.","Eşleşen işlem yok.","Нет подходящих действий."]
+["No matching actions.","Eşleşen işlem yok.","Нет подходящих действий."],
+/* extra */
+["Tournaments","Turnuvalar","Турниры"],
+["New tournament","Yeni turnuva","Новый турнир"],
+["Create tournament","Turnuva oluştur","Создать турнир"],
+["Max teams","Maksimum takım","Макс. команд"],
+["Details (optional)","Detaylar (isteğe bağlı)","Подробности (необязательно)"],
+["No tournaments yet.","Henüz turnuva yok.","Турниров пока нет."],
+["Leave tournament","Turnuvadan ayrıl","Покинуть турнир"],
+["Generate bracket","Eşleşme ağacı oluştur","Создать сетку"],
+["Final","Final","Финал"],
+["Semi-finals","Yarı final","Полуфинал"],
+["Win","Kazandı","Победа"],
+["TBD","Belli değil","Не определено"],
+["bye","bay","пропуск"],
+["Registered","Kayıt oldun","Зарегистрировано"],
+["Could not register","Kayıt yapılamadı","Не удалось зарегистрироваться"],
+["Left the tournament","Turnuvadan ayrıldın","Ты покинул турнир"],
+["Could not leave","Ayrılınamadı","Не удалось выйти"],
+["Tournament created","Turnuva oluşturuldu","Турнир создан"],
+["Bracket ready","Eşleşme ağacı hazır","Сетка готова"],
+["Could not save the bracket","Eşleşme ağacı kaydedilemedi","Не удалось сохранить сетку"],
+["Pick a date","Bir tarih seç","Выбери дату"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
@@ -897,6 +919,10 @@ D.forEach(function(r){DICT[r[0]]={tr:r[1],ru:r[2]};});
 Object.keys(DICT).forEach(function(k){if((k.length>=10&&/[ (:\]·]/.test(k))||(/:$/.test(k)&&k.length>=5))FR.push(k);});
 FR.sort(function(a,b){return b.length-a.length;});
 var RULES=[
+ [/^Round (\d+)$/,{tr:"$1. tur",ru:"Раунд $1"}],
+ [/^(\d+)\/(\d+) teams$/,{tr:"$1/$2 takım",ru:"$1/$2 команд"}],
+ [/^Join with (.+)$/,{tr:"$1 ile katıl",ru:"Участвовать: $1"}],
+ [/^Champion: (.+)$/,{tr:"Şampiyon: $1",ru:"Чемпион: $1"}],
  [/^Suspicious: these two teams already have (\d+) approved scrims in the last 7 days\.$/,{tr:"Şüpheli: bu iki takımın son 7 günde zaten $1 onaylı scrimi var.",ru:"Подозрительно: у этих команд уже $1 одобренных скримов за последние 7 дней."}],
  [/^SF Network © 2026 · Find scrims\. Climb the ranks\.$/,{tr:"SF Network © 2026 · Scrim bul. Sıralamada yüksel.",ru:"SF Network © 2026 · Находи скримы. Поднимайся в рейтинге."}],
  [/^(\d+) online · (\d+) signed in$/,{tr:"$1 çevrimiçi · $2 kişi giriş yaptı",ru:"$1 онлайн · $2 вошли"}],
