@@ -909,7 +909,9 @@ var D=[
 ["Tournament created","Turnuva oluşturuldu","Турнир создан"],
 ["Bracket ready","Eşleşme ağacı hazır","Сетка готова"],
 ["Could not save the bracket","Eşleşme ağacı kaydedilemedi","Не удалось сохранить сетку"],
-["Pick a date","Bir tarih seç","Выбери дату"]
+["Pick a date","Bir tarih seç","Выбери дату"],
+/* extra */
+["New Year","Yılbaşı","Новый год"]
 ];
 var MON=[["January","Ocak","Январь"],["February","Şubat","Февраль"],["March","Mart","Март"],["April","Nisan","Апрель"],["May","Mayıs","Май"],["June","Haziran","Июнь"],["July","Temmuz","Июль"],["August","Ağustos","Август"],["September","Eylül","Сентябрь"],["October","Ekim","Октябрь"],["November","Kasım","Ноябрь"],["December","Aralık","Декабрь"]];
 function F(f){return f;}
