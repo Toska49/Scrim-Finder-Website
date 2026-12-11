@@ -583,7 +583,9 @@ const claude={
   var ui={q:"",tier:"",unlocked:false,loaded:false,pending:[],pendingState:"idle",unsub:null,sent:false,myId:null,pendingP:[],pendingPState:"idle",unsubP:null,sentP:false,pendingS:[],pendingSState:"idle",unsubS:null,sentS:false,shotData:""};
   var app=document.getElementById("app");
 
-  function tc(t){return String(t).toLowerCase()}
+  var TIER_FIX={"tiersiz":"Tierless","\u0431\u0435\u0437 \u0442\u0438\u0440\u0430":"Tierless","\u0431\u0435\u0437\u0442\u0438\u0440\u0430":"Tierless","da\u011f\u0131t":"Disband","\u0440\u0430\u0441\u043f\u0443\u0441\u0442\u0438\u0442\u044c":"Disband"};
+  function normTier(t){var k=String(t==null?"":t).trim().toLowerCase();return TIER_FIX[k]||t}
+  function tc(t){return String(normTier(t)).toLowerCase()}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function uid(p){return p+Math.random().toString(36).slice(2,8)}
   function logoUrl(id){return id?(String(id).indexOf("data:")===0?id:"/_blob/"+encodeURIComponent(id)):""}
@@ -763,7 +765,7 @@ const claude={
   function uloc(){return window.SFi18n&&SFi18n.loc?SFi18n.loc():undefined}
   function fmtDate(ts){try{return new Date(ts).toLocaleDateString(uloc())}catch(e){return ""}}
   function teamName(id,p){var t=state.teams.find(function(x){return x.id===id});return t?t.name:((p&&p.teamText)||"No team")}
-  function tierBadge(t){return '<span class="tier '+tc(t)+'">'+esc(t)+'</span>'}
+  function tierBadge(t){t=normTier(t);return '<span class="tier '+tc(t)+'">'+esc(t)+'</span>'}
   function toast(msg,bad){var b=document.getElementById("toastBox");var d=document.createElement("div");d.className="toast"+(bad?" bad":"");d.setAttribute("role","status");d.textContent=msg;b.appendChild(d);setTimeout(function(){d.remove()},3600)}
   function route(){var h=(location.hash||"").slice(1),h0=h.split("/")[0];if(h0==="profile"||h0==="team"||h0==="report")return h0;return ROUTES.some(function(r){return r[0]===h})?h:"home"}
 
@@ -2924,7 +2926,7 @@ const claude={
   COLLS.forEach(function(c){
     claude.use("db").then(function(db){
       db.collection(c).onSnapshot(function(snap){
-        var items=snap.docs.map(function(d){var x=Object.assign({},d.data());x.id=d.id;return x});
+        var items=snap.docs.map(function(d){var x=Object.assign({},d.data());x.id=d.id;if(x.tier!=null)x.tier=normTier(x.tier);return x});
         var prev=lastSaved[c],cur=snapMap(c),dirty=Object.keys(cur).length!==Object.keys(prev).length||Object.keys(cur).some(function(id){return prev[id]!==cur[id]});
         var m={};items.forEach(function(x){m[x.id]=JSON.stringify(x)});lastSaved[c]=m;
         if(!dirty)state[c]=items;
