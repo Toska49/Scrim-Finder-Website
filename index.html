@@ -258,6 +258,14 @@ a.tl{color:inherit;text-decoration:none}a.tl:hover{text-decoration:underline}
 .panel.col>h3.ph::after{content:"+"}
 .panel.col>:not(h3){display:none}
 .panel.col>h3.ph{margin-bottom:0}
+/* admin: compact collapsed panels, two per row */
+.panel.col{padding:12px 14px;margin-bottom:0}
+.panel.col>h3.ph{font-size:14px;line-height:1.25;min-height:30px}
+.panel.col>h3.ph::after{font-size:18px}
+body[data-route="admin"] #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+body[data-route="admin"] #app>*{grid-column:1/-1;margin-bottom:0}
+body[data-route="admin"] #app>.panel.col{grid-column:auto}
+@media(min-width:821px){body[data-route="admin"] #app{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ngrp{display:block}
 .ngrp>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-d);font-weight:900;font-style:italic;text-transform:uppercase;font-size:14px;letter-spacing:.06em;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--accent2);cursor:pointer;text-align:left}
 .ngrp>button::after{content:"+";font-size:18px;line-height:1}
